@@ -1,6 +1,7 @@
 package fr.nordal.itsm.security;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
@@ -8,13 +9,32 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
+import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Configuration
 class SecurityConfiguration {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors) {
+        // Security errors get the same Problem Details body as any other error (ADR-008): the
+        // standard bearer handlers set the status and the WWW-Authenticate header, then the
+        // exception goes to Spring MVC's error handling, which writes the body.
+        var bearerEntryPoint = new BearerTokenAuthenticationEntryPoint();
+        var bearerAccessDenied = new BearerTokenAccessDeniedHandler();
+        AuthenticationEntryPoint entryPoint = (request, response, exception) -> {
+            bearerEntryPoint.commence(request, response, exception);
+            errors.resolveException(request, response, null, exception);
+        };
+        AccessDeniedHandler accessDenied = (request, response, exception) -> {
+            bearerAccessDenied.handle(request, response, exception);
+            errors.resolveException(request, response, null, exception);
+        };
         return http.authorizeHttpRequests(requests -> requests
                         // Probes (Compose health checks) and smoke tests run without a user.
                         .requestMatchers("/actuator/health/**")
@@ -25,7 +45,11 @@ class SecurityConfiguration {
                         .anyRequest()
                         .authenticated())
                 .oauth2ResourceServer(
-                        server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
+                        server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                                .authenticationEntryPoint(entryPoint)
+                                .accessDeniedHandler(accessDenied))
+                .exceptionHandling(handling ->
+                        handling.authenticationEntryPoint(entryPoint).accessDeniedHandler(accessDenied))
                 // No HTTP session: each request is authenticated by its token alone.
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // CSRF stays on. The attack relies on credentials the browser adds by itself (cookies);
