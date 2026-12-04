@@ -1,0 +1,20 @@
+meta {
+  name: System info
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/system/info
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.database: eq UP
+}
+
+docs {
+  Public: used by the smoke tests after each deployment.
+}

@@ -45,11 +45,38 @@ chargées : Spring envoie alors le texte `${ITSM_OWNER_PASSWORD}` comme mot de p
 
 | URL | Rôle |
 |---|---|
-| `GET /api/v1/system/info` | Nom et version de l'application, version du schéma, état de la base |
+| `GET /api/v1/system/info` | Nom et version de l'application, version du schéma, état de la base (public) |
+| `GET /api/v1/me` | Utilisateur du jeton : identifiant, nom, e-mail, rôles |
 | `GET /actuator/health/liveness` | L'application est vivante (ne vérifie pas la base) |
 | `GET /actuator/health/readiness` | L'application est prête : inclut la base (503 si elle est indisponible) |
 
 Aucun autre point Actuator n'est exposé.
+
+## Conventions d'API et contrat OpenAPI
+
+Règles complètes dans l'[ADR-008](../docs/adr/0008-conventions-api.md) : préfixe `/api/v1` écrit
+dans chaque contrôleur, actions métier explicites, erreurs au format Problem Details.
+
+- **Erreurs** (module `web`, `ApiExceptionHandler`) : toute erreur, y compris les 401 et 403 de
+  Spring Security, renvoie `application/problem+json` avec un `code` stable (`VALIDATION_FAILED`,
+  `NOT_FOUND`, `UNAUTHORIZED`…) et, pour la validation, la liste `errors` (`field`, `code` de la
+  contrainte, `message`). Une erreur inattendue renvoie 500 `INTERNAL_ERROR` sans aucun détail
+  technique : la cause est dans les journaux.
+- **Validation** : Bean Validation (`@Valid`) sur les objets de requête, pour la forme ; les règles
+  métier restent dans le domaine.
+- **Contrat** : `../api/openapi.json`, généré par springdoc et **réécrit par
+  `OpenApiContractTest`** à chaque `./mvnw test`. Toute modification de l'API modifie ce fichier :
+  le commiter avec le code (la CI échoue sinon). La CI refuse aussi un changement incompatible par
+  rapport à `main` (route ou champ de réponse retiré…). Un champ toujours présent dans une réponse
+  est déclaré `requiredMode = REQUIRED` : sans cela, son retrait ne serait pas détecté.
+- **Documentation interactive** (Swagger UI), désactivée par défaut (production) :
+
+```bash
+ITSM_API_DOCS_ENABLED=true ./mvnw spring-boot:run   # avec les variables de ../deploy/compose/.env
+xdg-open http://localhost:8080/swagger-ui/index.html
+```
+
+Bouton *Authorize* : coller un jeton obtenu avec `../scripts/dev-token.sh <persona>`.
 
 ## Migrations Flyway
 

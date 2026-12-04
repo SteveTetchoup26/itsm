@@ -1,6 +1,5 @@
 package fr.nordal.itsm.security;
 
-import fr.nordal.itsm.shared.CurrentUser;
 import fr.nordal.itsm.shared.CurrentUserProvider;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,7 +17,7 @@ class MeController {
     }
 
     @GetMapping
-    CurrentUser me() {
-        return currentUserProvider.currentUser();
+    MeResponse me() {
+        return MeResponse.of(currentUserProvider.currentUser());
     }
 }
