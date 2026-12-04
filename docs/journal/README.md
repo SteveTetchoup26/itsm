@@ -15,3 +15,9 @@ le contexte au mentor en début de session.
 ## Ce que j'ai appris (avec mes mots)
 ## Prochaine étape
 ```
+
+## Historique technique
+
+`historique-technique.md` récapitule, issue par issue, ce qui a été construit, les choix
+et les incidents. Il complète les PR et les ADR et sert à reprendre le contexte d'une partie
+déjà construite.
