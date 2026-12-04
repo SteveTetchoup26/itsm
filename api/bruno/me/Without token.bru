@@ -1,0 +1,21 @@
+meta {
+  name: Without token
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/me
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.headers["content-type"]: contains application/problem+json
+  res.body.code: eq UNAUTHORIZED
+}
+
+docs {
+  Every error is a Problem Details body with a stable code (ADR-008).
+}

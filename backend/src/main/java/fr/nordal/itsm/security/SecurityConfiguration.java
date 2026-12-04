@@ -41,6 +41,9 @@ class SecurityConfiguration {
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/system/info")
                         .permitAll()
+                        // API documentation, enabled locally only (ITSM_API_DOCS_ENABLED, ADR-008).
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
+                        .permitAll()
                         // Closed by default: a new endpoint is protected unless listed above.
                         .anyRequest()
                         .authenticated())

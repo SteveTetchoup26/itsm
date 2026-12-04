@@ -41,6 +41,17 @@ spring:
 server:
   shutdown: graceful
 
+# OpenAPI contract and Swagger UI (ADR-008): off unless ITSM_API_DOCS_ENABLED=true (local only).
+springdoc:
+  api-docs:
+    enabled: ${ITSM_API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${ITSM_API_DOCS_ENABLED:false}
+  default-produces-media-type: application/json
+  # Stable output for the versioned contract (api/openapi.json): sorted keys, indented.
+  writer-with-order-by-keys: true
+  writer-with-default-pretty-printer: true
+
 # One JSON object per line on stdout (Elastic Common Schema), read by the log collector.
 logging:
   structured:

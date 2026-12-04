@@ -1,0 +1,17 @@
+meta {
+  name: Nordal ITSM
+}
+
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  Requests of the ITSM API (ADR-008). Every request inherits the bearer token, except the public
+  ones. Get a token for a persona of the local Keycloak with scripts/dev-token.sh and paste it in
+  the accessToken secret variable of the "local" environment (never committed, lasts 5 minutes).
+}

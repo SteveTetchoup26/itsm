@@ -1,0 +1,184 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "description" : "Incidents and IT requests of Nordal Industries. Errors: Problem Details (RFC 9457) with a stable \"code\" property (ADR-008).",
+    "title" : "Nordal ITSM API",
+    "version" : "v1"
+  },
+  "servers" : [ {
+    "url" : "/"
+  } ],
+  "security" : [ {
+    "bearer-jwt" : [ ]
+  } ],
+  "paths" : {
+    "/api/v1/me" : {
+      "get" : {
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CurrentUser"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error: Problem Details with a stable code"
+          }
+        },
+        "tags" : [ "me-controller" ]
+      }
+    },
+    "/api/v1/system/info" : {
+      "get" : {
+        "operationId" : "info",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SystemInfo"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error: Problem Details with a stable code"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "system-info-controller" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "CurrentUser" : {
+        "type" : "object",
+        "description" : "The user behind the access token",
+        "properties" : {
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "description" : "Stable identifier: the sub claim of the token"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "USER", "TECHNICIAN", "MANAGER", "ADMIN" ]
+            },
+            "uniqueItems" : true
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "id", "name", "roles", "username" ]
+      },
+      "Problem" : {
+        "type" : "object",
+        "description" : "RFC 9457 Problem Details, completed with a stable code (ADR-008)",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "description" : "Stable code, the only field a client decides on (VALIDATION_FAILED, NOT_FOUND...)"
+          },
+          "detail" : {
+            "type" : "string",
+            "description" : "For developers, in English"
+          },
+          "errors" : {
+            "type" : "array",
+            "description" : "Validation errors only",
+            "items" : {
+              "type" : "object",
+              "properties" : {
+                "code" : {
+                  "type" : "string",
+                  "description" : "Broken constraint: NotBlank, Size..."
+                },
+                "field" : {
+                  "type" : "string",
+                  "description" : "Invalid field or parameter"
+                },
+                "message" : {
+                  "type" : "string",
+                  "description" : "For developers, in English"
+                }
+              }
+            }
+          },
+          "instance" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "format" : "uri"
+          }
+        },
+        "required" : [ "code", "status", "title", "type" ]
+      },
+      "SystemInfo" : {
+        "type" : "object",
+        "properties" : {
+          "application" : {
+            "type" : [ "string", "null" ],
+            "description" : "Null when the database is down"
+          },
+          "database" : {
+            "type" : "string",
+            "enum" : [ "UP", "DOWN" ]
+          },
+          "schemaVersion" : {
+            "type" : [ "string", "null" ],
+            "description" : "Null when the database is down"
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "application", "database", "schemaVersion", "version" ]
+      }
+    },
+    "securitySchemes" : {
+      "bearer-jwt" : {
+        "bearerFormat" : "JWT",
+        "description" : "Access token issued by Keycloak, realm nordal (ADR-007).",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  }
+}

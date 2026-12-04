@@ -8,7 +8,7 @@ Pull Request et sur chaque push dans `main`.
 | Job | Quand | Ce qu'il vérifie |
 |---|---|---|
 | `changes` | toujours | dossiers modifiés (`backend/`, `frontend/`) |
-| `backend` | `backend/`, `deploy/compose/oracle/` ou le workflow modifiés | `./mvnw verify` (Spotless, compilation, tests unitaires, tests d'intégration Testcontainers sur Oracle, JaCoCo), puis analyse SonarQube Cloud |
+| `backend` | `backend/`, `deploy/compose/oracle/`, `deploy/compose/docker-compose.yml`, `api/openapi.json` ou le workflow modifiés | `./mvnw verify` (Spotless, compilation, tests unitaires, tests d'intégration Testcontainers sur Oracle, JaCoCo) ; contrat OpenAPI commité (identique à celui que le code génère) et, sur une PR, sans changement incompatible par rapport à `main` (oasdiff, image épinglée) ; puis analyse SonarQube Cloud |
 | `frontend` | `frontend/` ou le workflow modifiés | `npm ci --ignore-scripts`, Prettier, ESLint, Vitest avec couverture, build, puis analyse SonarQube Cloud |
 | `secrets` | toujours | Gitleaks sur les commits de la PR (ou du push) |
 | `codeql` | toujours | CodeQL pour Java, TypeScript et les workflows GitHub Actions ; alertes dans l'onglet Security |
