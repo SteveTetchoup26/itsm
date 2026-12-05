@@ -21,7 +21,7 @@
         <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
         <spring-modulith.version>2.1.3</spring-modulith.version>
         <!-- 3.2.0 is built for Spring Boot 4.1; 3.2.1 targets Boot 4.2 (ADR-008) -->
-        <springdoc.version>3.2.0</springdoc.version>
+        <springdoc.version>3.2.1</springdoc.version>
         <!-- SonarQube Cloud analysis, run by the CI pipeline (./mvnw sonar:sonar after verify).
              The JaCoCo report is read from its default location, target/site/jacoco/jacoco.xml. -->
         <sonar.organization>stevetetchoup26</sonar.organization>
