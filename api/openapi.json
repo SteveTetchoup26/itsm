@@ -12,6 +12,37 @@
     "bearer-jwt" : [ ]
   } ],
   "paths" : {
+    "/api/v1/categories" : {
+      "get" : {
+        "operationId" : "activeCategories",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Category"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error: Problem Details with a stable code"
+          }
+        },
+        "tags" : [ "category-controller" ]
+      }
+    },
     "/api/v1/me" : {
       "get" : {
         "operationId" : "me",
@@ -72,6 +103,34 @@
   },
   "components" : {
     "schemas" : {
+      "Category" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "example" : "NET_VPN"
+          },
+          "defaultGroup" : {
+            "$ref" : "#/components/schemas/SupportGroupSummary",
+            "description" : "Own default group, or the one of its root category"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "label" : {
+            "type" : "string",
+            "example" : "VPN"
+          },
+          "subcategories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Category"
+            }
+          }
+        },
+        "required" : [ "code", "defaultGroup", "id", "label", "subcategories" ]
+      },
       "CurrentUser" : {
         "type" : "object",
         "description" : "The user behind the access token",
@@ -149,6 +208,24 @@
           }
         },
         "required" : [ "code", "status", "title", "type" ]
+      },
+      "SupportGroupSummary" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "example" : "NETWORK_TELECOM"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "label" : {
+            "type" : "string",
+            "example" : "Réseau et télécom"
+          }
+        },
+        "required" : [ "code", "id", "label" ]
       },
       "SystemInfo" : {
         "type" : "object",

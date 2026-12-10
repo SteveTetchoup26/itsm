@@ -159,3 +159,14 @@ développeur.
   (image épinglée, pas l'action) ; champs de réponse toujours présents = `requiredMode = REQUIRED` ;
   `MeResponse` ; Swagger UI si `ITSM_API_DOCS_ENABLED=true` (local) ; `api/bruno/` ;
   `scripts/dev-token.sh <persona>`.
+- **I1-05** (issue #82) : `V2__create_referential.sql` (`SUPPORT_GROUP`, `CATEGORY` à deux
+  niveaux par `PARENT_ID` ; `ID` identité + `CODE` stable vérifié par `REGEXP_LIKE` ; `ACTIVE
+  BOOLEAN` natif 23ai ; groupe obligatoire sur une racine par `CK_`, hérité sinon ; index sur
+  chaque clé étrangère ; données §5.2 et §8.6 insérées par `INSERT ... SELECT FROM (VALUES ...)`
+  et jointure sur le `CODE` ; `GRANT SELECT` seul). La profondeur de l'arbre n'est pas vérifiable
+  par contrainte : règle du domaine en I3. `GET /api/v1/categories` (`JdbcClient`, une requête,
+  `NLSSORT` français, sous-catégories masquées si la racine est inactive). Tests d'intégration :
+  `OracleIntegrationTest` (conteneur et contexte Spring partagés, `ownerJdbcClient()`),
+  `CategoryIT`. Limite connue : les tests de désactivation modifient les données de référence
+  partagées et les remettent en état dans un `finally` (à revoir si les tests passent en
+  parallèle). Reportés : codes de résolution, membres et managers des groupes (RG-18).

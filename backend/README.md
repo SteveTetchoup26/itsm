@@ -47,6 +47,7 @@ chargées : Spring envoie alors le texte `${ITSM_OWNER_PASSWORD}` comme mot de p
 |---|---|
 | `GET /api/v1/system/info` | Nom et version de l'application, version du schéma, état de la base (public) |
 | `GET /api/v1/me` | Utilisateur du jeton : identifiant, nom, e-mail, rôles |
+| `GET /api/v1/categories` | Arbre des catégories actives (deux niveaux, ordre alphabétique français), chacune avec le groupe de support qui reçoit ses tickets |
 | `GET /actuator/health/liveness` | L'application est vivante (ne vérifie pas la base) |
 | `GET /actuator/health/readiness` | L'application est prête : inclut la base (503 si elle est indisponible) |
 
@@ -88,6 +89,15 @@ Fichiers dans `src/main/resources/db/migration/`, appliqués au démarrage avec 
 - `R__<description>.sql` : vues et PL/SQL, réappliquées quand leur contenu change.
 - Chaque migration qui crée une table accorde à `ITSM_APP_ROLE` **uniquement** les droits
   nécessaires (par exemple, jamais `DELETE` sur les tickets).
+
+| Migration | Contenu |
+|---|---|
+| `V1__create_app_info.sql` | Table technique du squelette (I0) |
+| `V2__create_referential.sql` | `SUPPORT_GROUP` et `CATEGORY` (deux niveaux) et leurs données initiales (cahier fonctionnel §5.2 et §8.6) ; lecture seule pour l'application, jamais de suppression (RG-17) |
+| `R__schema_version_view.sql` | Vue `SCHEMA_VERSION` |
+
+Les référentiels ont un `ID` généré (clés étrangères) et un `CODE` stable en anglais (données
+initiales, tests). Une sous-catégorie sans groupe propre prend celui de sa racine.
 
 L'application lit les tables sans préfixe : chaque connexion du pool exécute
 `ALTER SESSION SET CURRENT_SCHEMA = ITSM_OWNER`.
@@ -157,12 +167,16 @@ publie sa propre clé publique et signe ses jetons, valides ou piégés) ;
 | Unitaires | `*Test` | `./mvnw test` (surefire) | rien : ni Spring, ni base, ni Docker |
 | Intégration | `*IT` | `./mvnw verify` (failsafe, après `package`) | Docker |
 
-- Les tests d'intégration démarrent un Oracle jetable avec Testcontainers
-  (même image qu'en local : `SystemInfoIT` la lit dans `deploy/compose/docker-compose.yml`, seul
-  endroit où sa version est écrite) et y exécutent le script
-  d'initialisation de `deploy/compose/oracle/initdb/` : ils utilisent les mêmes comptes
-  `ITSM_OWNER` et `ITSM_APP` que les autres environnements. La base locale n'a pas besoin de
-  tourner, et aucune variable d'environnement n'est nécessaire.
+- Les tests d'intégration héritent de `OracleIntegrationTest` : un Oracle jetable démarré
+  **une seule fois** pour toute l'exécution (même image qu'en local, lue dans
+  `deploy/compose/docker-compose.yml`, seul endroit où sa version est écrite), avec le script
+  d'initialisation de `deploy/compose/oracle/initdb/` : mêmes comptes `ITSM_OWNER` et
+  `ITSM_APP` que les autres environnements. La base locale n'a pas besoin de tourner, et
+  aucune variable d'environnement n'est nécessaire.
+- Une sous-classe ne change pas la configuration (ni propriété, ni `@MockitoBean`) : Spring
+  réutilise alors le même contexte, et l'application ne démarre qu'une fois.
+- La base est partagée par tous les tests d'intégration : un test qui modifie des données (avec
+  `ownerJdbcClient()`, le compte de l'application ne pouvant que lire) les remet en état.
 - La connexion passe par `@DynamicPropertySource` (et non `@ServiceConnection`), pour que le
   reste de `application.yaml` s'applique tel quel.
 - Mockito est déclaré comme agent Java pour surefire et failsafe (`-javaagent` dans `argLine`) :
