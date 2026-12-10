@@ -130,7 +130,23 @@ Deux tests unitaires font échouer le build si ces règles sont violées :
 - `ModularityTest` (Spring Modulith) : aucun module n'utilise les sous-paquetages d'un autre,
   ni un module qu'il n'a pas déclaré ; aucun cycle.
 - `HexagonalArchitectureTest` (ArchUnit) : `domain` et `shared` ne dépendent d'aucun framework ;
-  les dépendances pointent vers l'intérieur (`adapter` vers `application` vers `domain`).
+  les dépendances pointent vers l'intérieur (`adapter` vers `application` vers `domain`). Les
+  règles sur `application` et `adapter` tolèrent encore des couches vides (`allowEmptyShould`),
+  jusqu'à leurs premières classes en US-01.
+
+### Domaine du ticket (`ticket.domain`)
+
+Java pur, testé sans Spring ni base (`*Test`, quelques millisecondes) :
+
+- `Ticket` : l'agrégat, une **entité** (identifiée par sa référence, constructeur privé). On
+  l'ouvre par `Ticket.open(...)` : statut `NEW`, demandeur égal au créateur par défaut,
+  priorité calculée par `Priority.of(impact, urgency)` (matrice du §8.3, RG-01), jamais stockée à part.
+- Objets valeur (`record`, immuables, validés à la construction) : `Title` (5 à 120 caractères),
+  `Description` (5 000 au plus), `TicketReference` (`INC-2026-000123`), `UserId`, `CategoryId`.
+  Les longueurs comptent des caractères (points de code), comme Oracle en `VARCHAR2(... CHAR)`.
+  Une valeur refusée lève `InvalidValueException`, qui porte le nom du champ.
+- Port `TicketReferenceGenerator` : le numéro suivant d'un type pour une année (RG-11),
+  implémenté par un adaptateur en US-01. L'année est celle de Paris (`Ticket.BUSINESS_ZONE`).
 
 ## Sécurité
 
