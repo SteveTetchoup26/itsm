@@ -1,0 +1,96 @@
+package fr.nordal.itsm.ticket.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+
+import java.time.Instant;
+import java.time.Year;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** Opening a ticket (functional specification §8.2): what is set, what is computed. */
+class TicketTest {
+
+    private static final UserId SOPHIE = new UserId("00000000-0000-4000-8000-000000000001");
+    private static final UserId KARIM = new UserId("00000000-0000-4000-8000-000000000002");
+    private static final Instant NOW = Instant.parse("2026-09-24T07:10:00Z");
+
+    // Stands in for the database: numbers each (type, year) from 1, and records what it was asked.
+    private final List<String> requestedSequences = new ArrayList<>();
+    private final TicketReferenceGenerator references = (type, year) -> {
+        requestedSequences.add(type.prefix() + "-" + year);
+        return new TicketReference(type, year, 123);
+    };
+
+    @Test
+    void a_new_ticket_is_new_with_a_reference_and_a_computed_priority() {
+        Ticket ticket = Ticket.open(incident(SOPHIE), SOPHIE, NOW, references);
+
+        assertThat(ticket.reference()).hasToString("INC-2026-000123");
+        assertThat(ticket.status()).isEqualTo(TicketStatus.NEW);
+        assertThat(ticket.priority()).isEqualTo(Priority.P2);
+        assertThat(ticket.type()).isEqualTo(TicketType.INCIDENT);
+        assertThat(ticket.title().value()).isEqualTo("Écran noir au démarrage");
+        assertThat(ticket.category()).isEqualTo(new CategoryId(7));
+        assertThat(ticket.createdAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void the_requester_is_the_creator_unless_someone_else_is_named() {
+        assertThat(Ticket.open(incident(null), SOPHIE, NOW, references).requester())
+                .isEqualTo(SOPHIE);
+
+        // A technician opens a ticket on behalf of a colleague (§5.1).
+        Ticket onBehalf = Ticket.open(incident(SOPHIE), KARIM, NOW, references);
+        assertThat(onBehalf.requester()).isEqualTo(SOPHIE);
+        assertThat(onBehalf.createdBy()).isEqualTo(KARIM);
+    }
+
+    @Test
+    void the_year_of_the_reference_is_the_year_in_paris() {
+        // 23:30 UTC on 31 December is already 00:30 on 1 January in Paris.
+        Instant newYearsEveInUtc = Instant.parse("2026-12-31T23:30:00Z");
+
+        Ticket ticket = Ticket.open(incident(SOPHIE), SOPHIE, newYearsEveInUtc, references);
+
+        assertThat(requestedSequences).containsExactly("INC-2027");
+        assertThat(ticket.reference().year()).isEqualTo(Year.of(2027));
+    }
+
+    @Test
+    void refuses_a_reference_of_another_sequence() {
+        TicketReferenceGenerator wrongType = (type, year) -> new TicketReference(TicketType.SERVICE_REQUEST, year, 1);
+        TicketReferenceGenerator wrongYear = (type, year) -> new TicketReference(type, Year.of(2025), 1);
+
+        assertThatIllegalStateException().isThrownBy(() -> Ticket.open(incident(SOPHIE), SOPHIE, NOW, wrongType));
+        assertThatIllegalStateException().isThrownBy(() -> Ticket.open(incident(SOPHIE), SOPHIE, NOW, wrongYear));
+    }
+
+    @Test
+    void every_answer_except_the_requester_is_required() {
+        var missingImpact = new OpenTicket(
+                TicketType.INCIDENT,
+                new Title("Écran noir au démarrage"),
+                new Description("L'écran reste noir."),
+                null,
+                new CategoryId(7),
+                null,
+                Urgency.MEDIUM);
+
+        assertThatNullPointerException().isThrownBy(() -> Ticket.open(missingImpact, SOPHIE, NOW, references));
+        assertThatNullPointerException().isThrownBy(() -> Ticket.open(incident(null), null, NOW, references));
+    }
+
+    private static OpenTicket incident(UserId requester) {
+        return new OpenTicket(
+                TicketType.INCIDENT,
+                new Title("Écran noir au démarrage"),
+                new Description("L'écran reste noir après le logo du fabricant."),
+                requester,
+                new CategoryId(7),
+                Impact.HIGH,
+                Urgency.MEDIUM);
+    }
+}

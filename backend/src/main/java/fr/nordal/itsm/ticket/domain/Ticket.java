@@ -1,0 +1,120 @@
+package fr.nordal.itsm.ticket.domain;
+
+import java.time.Instant;
+import java.time.Year;
+import java.time.ZoneId;
+import java.util.Objects;
+
+/**
+ * A request addressed to the IT support: the aggregate of the ticket module. Its state only
+ * changes through its own methods, which enforce the business rules (§8.2, RG-01, RG-11).
+ */
+public final class Ticket {
+
+    /** Nordal Industries works on Paris time (functional specification §8.5): years, days, hours. */
+    public static final ZoneId BUSINESS_ZONE = ZoneId.of("Europe/Paris");
+
+    private final TicketReference reference;
+    private final TicketType type;
+    private final Title title;
+    private final Description description;
+    private final UserId requester;
+    private final UserId createdBy;
+    private final CategoryId category;
+    private final Impact impact;
+    private final Urgency urgency;
+    private final TicketStatus status;
+    private final Instant createdAt;
+
+    // Checked by open(): every field is present and the reference belongs to the right sequence.
+    private Ticket(
+            TicketReference reference, OpenTicket request, UserId requester, UserId createdBy, Instant createdAt) {
+        this.reference = reference;
+        this.type = request.type();
+        this.title = request.title();
+        this.description = request.description();
+        this.requester = requester;
+        this.createdBy = createdBy;
+        this.category = request.category();
+        this.impact = request.impact();
+        this.urgency = request.urgency();
+        this.status = TicketStatus.NEW;
+        this.createdAt = createdAt;
+    }
+
+    /**
+     * Opens a ticket: status NEW, requester defaulting to the creator, reference taken in the
+     * sequence of its type for the current year in Paris (on 31 December at 23:30 UTC, it is already
+     * the next year at Nordal).
+     */
+    public static Ticket open(OpenTicket request, UserId creator, Instant now, TicketReferenceGenerator references) {
+        Objects.requireNonNull(request, "request");
+        TicketType type = Objects.requireNonNull(request.type(), "type");
+        Objects.requireNonNull(request.title(), "title");
+        Objects.requireNonNull(request.description(), "description");
+        Objects.requireNonNull(request.category(), "category");
+        Objects.requireNonNull(request.impact(), "impact");
+        Objects.requireNonNull(request.urgency(), "urgency");
+        Objects.requireNonNull(creator, "creator");
+        Objects.requireNonNull(now, "now");
+
+        Year year = Year.from(now.atZone(BUSINESS_ZONE));
+        TicketReference reference = references.next(type, year);
+        if (reference.type() != type || !reference.year().equals(year)) {
+            throw new IllegalStateException(
+                    "Reference %s does not belong to the sequence %s-%s".formatted(reference, type.prefix(), year));
+        }
+
+        UserId requester = request.requester() != null ? request.requester() : creator;
+        return new Ticket(reference, request, requester, creator, now);
+    }
+
+    /** Always computed from impact and urgency, never stored apart from them (RG-01). */
+    public Priority priority() {
+        return Priority.of(impact, urgency);
+    }
+
+    public TicketReference reference() {
+        return reference;
+    }
+
+    public TicketType type() {
+        return type;
+    }
+
+    public Title title() {
+        return title;
+    }
+
+    public Description description() {
+        return description;
+    }
+
+    public UserId requester() {
+        return requester;
+    }
+
+    public UserId createdBy() {
+        return createdBy;
+    }
+
+    public CategoryId category() {
+        return category;
+    }
+
+    public Impact impact() {
+        return impact;
+    }
+
+    public Urgency urgency() {
+        return urgency;
+    }
+
+    public TicketStatus status() {
+        return status;
+    }
+
+    public Instant createdAt() {
+        return createdAt;
+    }
+}
