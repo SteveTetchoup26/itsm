@@ -31,6 +31,11 @@ updates:
       # Boot 4.2): it moves with Spring Boot, in the same planned upgrade (ADR-003).
       - dependency-name: "org.springframework.modulith:*"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # springdoc follows Spring Boot too, even in a patch: 3.2.0 is built for Boot 4.1, 3.2.1 for
+      # Boot 4.2 (ADR-008). Every later version waits for the planned move to Boot 4.2, when this
+      # entry is removed. Maven range syntax.
+      - dependency-name: "org.springdoc:*"
+        versions: ["[3.2.1,)"]
       # Maven itself (wrapper): 3.9.x is fixed by ADR-003.
       - dependency-name: "org.apache.maven:apache-maven"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
