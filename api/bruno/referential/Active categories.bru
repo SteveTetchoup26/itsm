@@ -1,0 +1,22 @@
+meta {
+  name: Active categories
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/categories
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.length: eq 5
+  res.body[0].subcategories: isArray
+}
+
+docs {
+  Active category tree, roots and subcategories in French order, each with the group a new
+  ticket goes to (its own, or the one of its root).
+}
