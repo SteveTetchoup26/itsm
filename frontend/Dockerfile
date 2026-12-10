@@ -17,7 +17,7 @@ RUN npm run build
 # Built for each target architecture (amd64, arm64); Node is not in this image.
 # The official image is used rather than nginxinc/nginx-unprivileged, which published nginx security
 # fixes weeks later; nginx.conf does what that image did (no "user" directive, pid and temp in /tmp).
-FROM nginx:1.30.7-alpine
+FROM nginx:1.30.8-alpine
 # Security fixes of the Alpine packages published since the base image was built
 # (the image is scanned by Trivy, blocking on fixable critical vulnerabilities).
 RUN apk upgrade --no-cache
