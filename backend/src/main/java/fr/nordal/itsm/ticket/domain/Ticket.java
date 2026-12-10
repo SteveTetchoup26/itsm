@@ -117,4 +117,20 @@ public final class Ticket {
     public Instant createdAt() {
         return createdAt;
     }
+
+    /** An entity: two tickets are the same ticket when they have the same reference (RG-11). */
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof Ticket ticket && reference.equals(ticket.reference);
+    }
+
+    @Override
+    public int hashCode() {
+        return reference.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "Ticket " + reference;
+    }
 }

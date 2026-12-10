@@ -83,6 +83,17 @@ class TicketTest {
         assertThatNullPointerException().isThrownBy(() -> Ticket.open(incident(null), null, NOW, references));
     }
 
+    @Test
+    void is_identified_by_its_reference_not_by_its_content() {
+        Ticket first = Ticket.open(incident(SOPHIE), SOPHIE, NOW, references);
+        Ticket sameReference = Ticket.open(incident(KARIM), KARIM, NOW.plusSeconds(60), references);
+        Ticket otherReference =
+                Ticket.open(incident(SOPHIE), SOPHIE, NOW, (type, year) -> new TicketReference(type, year, 124));
+
+        assertThat(first).isEqualTo(sameReference).hasSameHashCodeAs(sameReference);
+        assertThat(first).isNotEqualTo(otherReference);
+    }
+
     private static OpenTicket incident(UserId requester) {
         return new OpenTicket(
                 TicketType.INCIDENT,
