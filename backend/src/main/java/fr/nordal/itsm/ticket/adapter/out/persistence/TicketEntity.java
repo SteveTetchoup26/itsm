@@ -142,6 +142,10 @@ class TicketEntity {
                 createdAt);
     }
 
+    Long id() {
+        return id;
+    }
+
     String requestFingerprint() {
         return requestFingerprint;
     }

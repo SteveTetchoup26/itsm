@@ -213,3 +213,12 @@ développeur.
   **retirée avant fusion** : le plan a montré qu'elle n'évitait pas le tri (le `BITMAP OR` perd
   l'ordre des index) et coûtait plus cher. Noms de variables liées sans mot réservé Oracle
   (`:size` et `:offset` donnent `ORA-01745` quand le texte est envoyé tel quel).
+- **US-03, backend** (issue #86) : `V5__create_ticket_event.sql` (historique `TICKET_EVENT`,
+  `DETAILS` au **type JSON natif** d'Oracle 23ai, `GRANT SELECT, INSERT` seul pour RG-09, index
+  `(TICKET_ID, OCCURRED_AT, ID)` lu dans l'ordre car une seule condition, rattrapage de
+  l'événement `CREATED` des tickets existants avec `JSON_OBJECT`). L'événement naît dans
+  l'agrégat (`Ticket.open` → `newEvents()`), le dépôt l'écrit en SQL dans la transaction du
+  ticket (JPA partage sa connexion). Visibilité RG-12 dans le domaine (`isVisibleTo`) ; un
+  ticket invisible, inconnu ou une référence mal formée donnent le même 404
+  (`ResourceNotFoundException` dans `shared`). `GET /api/v1/tickets/{reference}` renvoie le
+  ticket et l'historique public. Les nettoyages de tests suppriment l'historique avant les tickets.

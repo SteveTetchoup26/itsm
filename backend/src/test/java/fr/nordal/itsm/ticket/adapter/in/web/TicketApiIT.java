@@ -29,9 +29,14 @@ class TicketApiIT extends OracleIntegrationTest {
 
     @AfterEach
     void removeTestTickets() {
+        // The history first: its foreign key forbids removing a ticket that still has events.
         ownerJdbcClient()
-                .sql("DELETE FROM TICKET WHERE TITLE = :title")
-                .param("title", TITLE)
+                .sql("DELETE FROM TICKET_EVENT WHERE TICKET_ID IN (SELECT ID FROM TICKET WHERE TITLE LIKE :title)")
+                .param("title", TITLE + "%")
+                .update();
+        ownerJdbcClient()
+                .sql("DELETE FROM TICKET WHERE TITLE LIKE :title")
+                .param("title", TITLE + "%")
                 .update();
     }
 
@@ -168,6 +173,56 @@ class TicketApiIT extends OracleIntegrationTest {
                 .param("key", key)
                 .query(Integer.class)
                 .single();
+    }
+
+    @Test
+    void the_requester_reads_the_detail_and_the_creation_event() {
+        // US-03: Karim (technician) opens a ticket for Sophie; she reads it.
+        Response created = post(TestIdentityProvider.token(), body(idOf("CATEGORY", "HW_WORKSTATION"), SOPHIE, TITLE));
+        String reference = created.read("$.reference");
+
+        Response detail = get(sophie(), "/api/v1/tickets/" + reference);
+
+        assertThat(detail.status()).isEqualTo(200);
+        assertThat(detail.<String>read("$.ticket.reference")).isEqualTo(reference);
+        assertThat(detail.<String>read("$.ticket.requesterId")).isEqualTo(SOPHIE);
+        assertThat(detail.<List<String>>read("$.history[*].type")).containsExactly("CREATED");
+        assertThat(detail.<String>read("$.history[0].actorId")).isEqualTo(KARIM);
+        assertThat(detail.<String>read("$.history[0].details.status")).isEqualTo("NEW");
+        assertThat(detail.<String>read("$.history[0].details.priority")).isEqualTo("P3");
+    }
+
+    @Test
+    void a_ticket_of_someone_else_is_not_found_like_a_ticket_that_does_not_exist() {
+        Response created = post(TestIdentityProvider.token(), body(idOf("CATEGORY", "HW_WORKSTATION"), null, TITLE));
+        String reference = created.read("$.reference");
+
+        Response forSophie = get(sophie(), "/api/v1/tickets/" + reference);
+        Response unknown = get(sophie(), "/api/v1/tickets/INC-2026-999999");
+
+        assertThat(forSophie.status()).isEqualTo(404);
+        assertThat(forSophie.<String>read("$.code")).isEqualTo("NOT_FOUND");
+        // Same status, same code, same shape: nothing tells an existing ticket apart.
+        assertThat(unknown.status()).isEqualTo(404);
+        assertThat(unknown.<String>read("$.code")).isEqualTo("NOT_FOUND");
+    }
+
+    private static String sophie() {
+        return TestIdentityProvider.token(claims -> claims.subject(SOPHIE)
+                .claim("preferred_username", "sophie")
+                .claim("realm_access", Map.of("roles", List.of("USER"))));
+    }
+
+    private Response get(String token, String path) {
+        return RestClient.create("http://localhost:" + port)
+                .get()
+                .uri(path)
+                .headers(headers -> headers.setBearerAuth(token))
+                .exchange((request, response) -> new Response(
+                        response.getStatusCode().value(),
+                        response.getHeaders().getFirst(HttpHeaders.LOCATION),
+                        response.getHeaders().getFirst("Idempotent-Replayed"),
+                        new String(response.getBody().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)));
     }
 
     private static String body(long categoryId, String requesterId, String title) {

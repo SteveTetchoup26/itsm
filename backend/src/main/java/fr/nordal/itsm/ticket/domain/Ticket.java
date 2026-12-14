@@ -3,6 +3,9 @@ package fr.nordal.itsm.ticket.domain;
 import java.time.Instant;
 import java.time.Year;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -26,6 +29,9 @@ public final class Ticket {
     private final Urgency urgency;
     private final TicketStatus status;
     private final Instant createdAt;
+    // Recorded since the ticket was opened or restored, not stored yet: the repository writes them
+    // with the ticket, in the same transaction.
+    private final List<TicketEvent> newEvents = new ArrayList<>();
 
     // Checked by open(): every field is present and the reference belongs to the right sequence.
     private Ticket(
@@ -80,7 +86,19 @@ public final class Ticket {
         }
 
         UserId requester = request.requester() != null ? request.requester() : creator;
-        return new Ticket(reference, request, assignedGroup, requester, creator, TicketStatus.NEW, now);
+        Ticket ticket = new Ticket(reference, request, assignedGroup, requester, creator, TicketStatus.NEW, now);
+        // The history starts with the opening (US-03): no ticket exists without it.
+        ticket.newEvents.add(new TicketEvent(
+                TicketEventType.CREATED,
+                EventVisibility.PUBLIC,
+                creator,
+                now,
+                Map.of(
+                        "status",
+                        TicketStatus.NEW.name(),
+                        "priority",
+                        ticket.priority().name())));
+        return ticket;
     }
 
     /**
@@ -95,6 +113,19 @@ public final class Ticket {
             TicketStatus status,
             Instant createdAt) {
         return new Ticket(reference, content, assignedGroup, content.requester(), createdBy, status, createdAt);
+    }
+
+    /**
+     * RG-12, for a collaborator: the requester and the creator see the ticket. The groups of
+     * technicians and managers come with their user stories.
+     */
+    public boolean isVisibleTo(UserId person) {
+        return requester.equals(person) || createdBy.equals(person);
+    }
+
+    /** Events recorded since the ticket was opened or restored, oldest first, not stored yet. */
+    public List<TicketEvent> newEvents() {
+        return List.copyOf(newEvents);
     }
 
     /** Always computed from impact and urgency, never stored apart from them (RG-01). */

@@ -219,6 +219,43 @@
         },
         "tags" : [ "ticket-controller" ]
       }
+    },
+    "/api/v1/tickets/{reference}" : {
+      "get" : {
+        "operationId" : "ticket",
+        "parameters" : [ {
+          "example" : "INC-2026-000123",
+          "in" : "path",
+          "name" : "reference",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TicketDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error: Problem Details with a stable code"
+          }
+        },
+        "tags" : [ "ticket-controller" ]
+      }
     }
   },
   "components" : {
@@ -462,6 +499,54 @@
           }
         },
         "required" : [ "assignedGroupId", "categoryId", "createdAt", "createdBy", "description", "impact", "priority", "reference", "requesterId", "status", "title", "type", "urgency" ]
+      },
+      "TicketDetail" : {
+        "type" : "object",
+        "properties" : {
+          "history" : {
+            "type" : "array",
+            "description" : "Public events, oldest first (§8.7)",
+            "items" : {
+              "$ref" : "#/components/schemas/TicketEvent"
+            }
+          },
+          "ticket" : {
+            "$ref" : "#/components/schemas/Ticket"
+          }
+        },
+        "required" : [ "history", "ticket" ]
+      },
+      "TicketEvent" : {
+        "type" : "object",
+        "properties" : {
+          "actorId" : {
+            "type" : "string"
+          },
+          "details" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "description" : "New values, and old ones when something changed",
+            "example" : {
+              "status" : "NEW",
+              "priority" : "P3"
+            }
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "CREATED" ]
+          },
+          "visibility" : {
+            "type" : "string",
+            "enum" : [ "PUBLIC", "INTERNAL" ]
+          }
+        },
+        "required" : [ "actorId", "details", "occurredAt", "type", "visibility" ]
       },
       "TicketPage" : {
         "type" : "object",

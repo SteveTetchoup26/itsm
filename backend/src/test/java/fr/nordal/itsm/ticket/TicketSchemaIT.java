@@ -23,6 +23,11 @@ class TicketSchemaIT extends OracleIntegrationTest {
 
     @AfterEach
     void removeTestTickets() {
+        // The history first: its foreign key forbids removing a ticket that still has events.
+        ownerJdbcClient()
+                .sql(
+                        "DELETE FROM TICKET_EVENT WHERE TICKET_ID IN (SELECT ID FROM TICKET WHERE REFERENCE LIKE '%-1999-%')")
+                .update();
         ownerJdbcClient()
                 .sql("DELETE FROM TICKET WHERE REFERENCE LIKE '%-1999-%'")
                 .update();
@@ -141,6 +146,56 @@ class TicketSchemaIT extends OracleIntegrationTest {
         assertThatThrownBy(() -> insertWithKey("INC-1999-000018", "sophie", "key with spaces", FINGERPRINT))
                 .isInstanceOf(DataAccessException.class)
                 .hasMessageContaining("CK_TICKET_IDEMPOTENCY_KEY");
+    }
+
+    @Test
+    void the_history_can_only_grow() {
+        insert("INC-1999-000020", "INCIDENT", "LOW", "LOW", "Description");
+        addEvent("INC-1999-000020", "CREATED", "{\"status\": \"NEW\"}");
+        var update = applicationJdbcClient.sql("UPDATE TICKET_EVENT SET ACTOR_ID = 'someone else'");
+        var delete = applicationJdbcClient.sql("DELETE FROM TICKET_EVENT");
+
+        // RG-09: the application account has no UPDATE and no DELETE on the history.
+        assertThatThrownBy(update::update)
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("ORA-41900");
+        assertThatThrownBy(delete::update)
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("ORA-41900");
+        assertThat(applicationJdbcClient.sql("""
+                                SELECT JSON_VALUE(e.DETAILS, '$.status') FROM TICKET_EVENT e
+                                JOIN TICKET t ON t.ID = e.TICKET_ID WHERE t.REFERENCE = 'INC-1999-000020'
+                                """).query(String.class).single()).isEqualTo("NEW");
+    }
+
+    @Test
+    void the_details_of_an_event_must_be_valid_json() {
+        insert("INC-1999-000021", "INCIDENT", "LOW", "LOW", "Description");
+
+        assertThatThrownBy(() -> addEvent("INC-1999-000021", "CREATED", "{status: NEW"))
+                .isInstanceOf(DataAccessException.class);
+    }
+
+    @Test
+    void an_event_has_a_known_type() {
+        insert("INC-1999-000022", "INCIDENT", "LOW", "LOW", "Description");
+
+        assertThatThrownBy(() -> addEvent("INC-1999-000022", "RENAMED", null))
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("CK_TICKET_EVENT_TYPE");
+    }
+
+    private void addEvent(String reference, String type, String details) {
+        applicationJdbcClient
+                .sql("""
+                        INSERT INTO TICKET_EVENT (TICKET_ID, EVENT_TYPE, VISIBILITY, ACTOR_ID, OCCURRED_AT, DETAILS)
+                        VALUES ((SELECT ID FROM TICKET WHERE REFERENCE = :reference), :type, 'PUBLIC', 'sophie',
+                                SYSTIMESTAMP, :details)
+                        """)
+                .param("reference", reference)
+                .param("type", type)
+                .param("details", details)
+                .update();
     }
 
     private int count(String condition) {

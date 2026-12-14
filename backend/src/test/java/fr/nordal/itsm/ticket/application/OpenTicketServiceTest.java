@@ -209,6 +209,11 @@ class OpenTicketServiceTest {
         }
 
         @Override
+        public Optional<Ticket> findByReference(TicketReference reference) {
+            return stored.stream().filter(t -> t.reference().equals(reference)).findFirst();
+        }
+
+        @Override
         public Optional<StoredCreation> findCreation(UserId creator, IdempotencyKey key) {
             return Optional.ofNullable(creations.get(creator.value() + "/" + key.value()));
         }
