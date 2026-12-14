@@ -1,11 +1,19 @@
 package fr.nordal.itsm.ticket.adapter.out.persistence;
 
+import fr.nordal.itsm.ticket.domain.CategoryId;
+import fr.nordal.itsm.ticket.domain.Description;
+import fr.nordal.itsm.ticket.domain.IdempotentCreation;
 import fr.nordal.itsm.ticket.domain.Impact;
+import fr.nordal.itsm.ticket.domain.OpenTicket;
 import fr.nordal.itsm.ticket.domain.Priority;
+import fr.nordal.itsm.ticket.domain.SupportGroupId;
 import fr.nordal.itsm.ticket.domain.Ticket;
+import fr.nordal.itsm.ticket.domain.TicketReference;
 import fr.nordal.itsm.ticket.domain.TicketStatus;
 import fr.nordal.itsm.ticket.domain.TicketType;
+import fr.nordal.itsm.ticket.domain.Title;
 import fr.nordal.itsm.ticket.domain.Urgency;
+import fr.nordal.itsm.ticket.domain.UserId;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -77,6 +85,13 @@ class TicketEntity {
     @Column(name = "CREATED_AT", nullable = false)
     private Instant createdAt;
 
+    // Idempotency-Key (V4): both or neither.
+    @Column(name = "IDEMPOTENCY_KEY", length = 64)
+    private String idempotencyKey;
+
+    @Column(name = "REQUEST_FINGERPRINT", length = 64)
+    private String requestFingerprint;
+
     // Optimistic locking (RG-15): Hibernate adds "AND VERSION = ?" to every update.
     @Version
     @Column(name = "VERSION", nullable = false)
@@ -100,5 +115,34 @@ class TicketEntity {
         entity.status = ticket.status();
         entity.createdAt = ticket.createdAt();
         return entity;
+    }
+
+    static TicketEntity of(Ticket ticket, IdempotentCreation creation) {
+        var entity = of(ticket);
+        entity.idempotencyKey = creation.key().value();
+        entity.requestFingerprint = creation.fingerprint();
+        return entity;
+    }
+
+    Ticket toDomain() {
+        var content = new OpenTicket(
+                type,
+                new Title(title),
+                new Description(description),
+                new UserId(requesterId),
+                new CategoryId(categoryId),
+                impact,
+                urgency);
+        return Ticket.restore(
+                TicketReference.parse(reference),
+                content,
+                new SupportGroupId(assignedGroupId),
+                new UserId(createdBy),
+                status,
+                createdAt);
+    }
+
+    String requestFingerprint() {
+        return requestFingerprint;
     }
 }

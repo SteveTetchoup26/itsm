@@ -3,6 +3,7 @@ package fr.nordal.itsm.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.nordal.itsm.security.TestIdentityProvider;
+import fr.nordal.itsm.shared.IdempotencyKeyReusedException;
 import fr.nordal.itsm.shared.InvalidValueException;
 import fr.nordal.itsm.shared.OperationNotAllowedException;
 import jakarta.validation.Valid;
@@ -160,6 +161,14 @@ class ApiErrorsTest {
         assertThat(response).bodyJson().extractingPath("$.detail").asString().contains("on behalf of someone else");
     }
 
+    @Test
+    void a_reused_idempotency_key_is_unprocessable() {
+        assertProblem(
+                mvc.get().uri("/api/v1/probe/reused-key").header(HttpHeaders.AUTHORIZATION, bearer()),
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                "IDEMPOTENCY_KEY_REUSED");
+    }
+
     private void assertProblem(MockMvcTester.MockMvcRequestBuilder request, HttpStatus status, String code) {
         assertProblem(request.exchange(), status, code);
     }
@@ -199,6 +208,11 @@ class ApiErrorsTest {
         String forbidden() {
             throw new OperationNotAllowedException(
                     "Only technicians and managers open a ticket on behalf of someone else");
+        }
+
+        @GetMapping("/api/v1/probe/reused-key")
+        String reusedKey() {
+            throw new IdempotencyKeyReusedException();
         }
 
         @GetMapping("/api/v1/probe/failure")

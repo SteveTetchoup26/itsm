@@ -34,6 +34,7 @@ public final class Ticket {
             SupportGroupId assignedGroup,
             UserId requester,
             UserId createdBy,
+            TicketStatus status,
             Instant createdAt) {
         this.reference = reference;
         this.type = request.type();
@@ -45,7 +46,7 @@ public final class Ticket {
         this.assignedGroup = assignedGroup;
         this.impact = request.impact();
         this.urgency = request.urgency();
-        this.status = TicketStatus.NEW;
+        this.status = status;
         this.createdAt = createdAt;
     }
 
@@ -79,7 +80,21 @@ public final class Ticket {
         }
 
         UserId requester = request.requester() != null ? request.requester() : creator;
-        return new Ticket(reference, request, assignedGroup, requester, creator, now);
+        return new Ticket(reference, request, assignedGroup, requester, creator, TicketStatus.NEW, now);
+    }
+
+    /**
+     * Rebuilds a ticket that was stored: no rule is checked again, its history already did. For the
+     * persistence adapter only.
+     */
+    public static Ticket restore(
+            TicketReference reference,
+            OpenTicket content,
+            SupportGroupId assignedGroup,
+            UserId createdBy,
+            TicketStatus status,
+            Instant createdAt) {
+        return new Ticket(reference, content, assignedGroup, content.requester(), createdBy, status, createdAt);
     }
 
     /** Always computed from impact and urgency, never stored apart from them (RG-01). */

@@ -3,6 +3,7 @@ package fr.nordal.itsm.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
+import fr.nordal.itsm.ticket.application.OpenTicketService;
 import fr.nordal.itsm.ticket.domain.TicketRepository;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -48,6 +49,10 @@ class OpenApiContractTest {
     // Replaces the JPA adapter, which needs the repositories left out above.
     @MockitoBean
     TicketRepository ticketRepository;
+
+    // Needs a transaction manager, which comes with the data source left out above.
+    @MockitoBean
+    OpenTicketService openTicketService;
 
     @Autowired
     MockMvcTester mvc;
