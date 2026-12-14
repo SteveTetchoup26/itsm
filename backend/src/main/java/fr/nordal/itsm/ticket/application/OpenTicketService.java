@@ -49,7 +49,7 @@ public class OpenTicketService {
                     "Only technicians and managers open a ticket on behalf of someone else");
         }
         SupportGroupId group = routing.defaultGroupOfActiveCategory(request.category())
-                .orElseThrow(() -> new InvalidValueException("categoryId", "Unknown or inactive category"));
+                .orElseThrow(() -> new InvalidValueException("categoryId", "Choose an active subcategory"));
 
         Ticket ticket = Ticket.open(request, group, creator, clock.instant(), references);
         tickets.add(ticket);

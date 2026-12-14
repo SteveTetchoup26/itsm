@@ -50,8 +50,16 @@ class JwtAuthenticationTest {
     }
 
     @Test
-    void a_state_changing_request_without_bearer_token_still_needs_a_csrf_token() {
-        assertThat(mvc.post().uri("/api/v1/me")).hasStatus(HttpStatus.FORBIDDEN);
+    void a_state_changing_request_with_a_cookie_and_no_bearer_token_still_needs_a_csrf_token() {
+        // What a forged form would send: the browser adds the cookies of the site by itself.
+        assertThat(mvc.post().uri("/api/v1/me").header(HttpHeaders.COOKIE, "SESSION=abc"))
+                .hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void a_state_changing_request_without_any_credential_must_authenticate() {
+        // No cookie, no token: nothing for a CSRF attack to use; the client is told to authenticate.
+        assertThat(mvc.post().uri("/api/v1/me")).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     @Test

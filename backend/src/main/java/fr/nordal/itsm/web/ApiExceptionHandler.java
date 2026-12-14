@@ -1,5 +1,7 @@
 package fr.nordal.itsm.web;
 
+import fr.nordal.itsm.shared.InvalidValueException;
+import fr.nordal.itsm.shared.OperationNotAllowedException;
 import java.net.URI;
 import java.util.Comparator;
 import java.util.List;
@@ -50,6 +52,20 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<Object> accessDenied(AccessDeniedException ex, WebRequest request) {
         return problem(HttpStatus.FORBIDDEN, "This request is not allowed.", request);
+    }
+
+    // A value refused by a business rule of the domain (title too short, inactive category...): same
+    // answer as a request validation error, so that a client handles both the same way.
+    @ExceptionHandler(InvalidValueException.class)
+    ResponseEntity<Object> invalidValue(InvalidValueException ex, WebRequest request) {
+        var error = new FieldError(ex.field(), "Invalid", ex.getMessage());
+        return validationProblem(ex, List.of(error), new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
+    }
+
+    // Refused by the rights matrix (§11): the message says which right is missing.
+    @ExceptionHandler(OperationNotAllowedException.class)
+    ResponseEntity<Object> operationNotAllowed(OperationNotAllowedException ex, WebRequest request) {
+        return problem(HttpStatus.FORBIDDEN, ex.getMessage(), request);
     }
 
     // Last resort: the cause goes to the logs, never to the client (no SQL, class or stack trace).

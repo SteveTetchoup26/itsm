@@ -11,7 +11,7 @@ public interface CategoryRouting {
 
     /**
      * The default group of the category (its own, or the one of its root category), if the
-     * category can receive tickets: it exists and is active, as is its root. Empty otherwise.
+     * category can receive tickets: an active subcategory of an active root. Empty otherwise.
      */
     Optional<SupportGroupId> defaultGroupOfActiveCategory(CategoryId category);
 }

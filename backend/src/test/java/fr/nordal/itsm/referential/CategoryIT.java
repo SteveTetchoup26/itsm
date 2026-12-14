@@ -84,21 +84,27 @@ class CategoryIT extends OracleIntegrationTest {
     }
 
     @Test
-    void the_directory_gives_the_group_of_an_active_category_or_of_its_root() {
+    void the_directory_gives_the_group_of_an_active_subcategory_only() {
         assertThat(directory.defaultGroupOfActiveCategory(idOf("CATEGORY", "NET_VPN")))
                 .hasValue(idOf("SUPPORT_GROUP", "NETWORK_TELECOM"));
+        // A root category is too vague to route a ticket (decision of 2026-12-14).
         assertThat(directory.defaultGroupOfActiveCategory(idOf("CATEGORY", "NETWORK")))
-                .hasValue(idOf("SUPPORT_GROUP", "NETWORK_TELECOM"));
+                .isEmpty();
         assertThat(directory.defaultGroupOfActiveCategory(999_999)).isEmpty();
     }
 
     @Test
-    void the_directory_refuses_an_inactive_category_or_one_under_an_inactive_root() {
-        deactivate("NETWORK");
+    void the_directory_refuses_an_inactive_subcategory_or_one_under_an_inactive_root() {
+        deactivate("NET_VPN");
         try {
             assertThat(directory.defaultGroupOfActiveCategory(idOf("CATEGORY", "NET_VPN")))
                     .isEmpty();
-            assertThat(directory.defaultGroupOfActiveCategory(idOf("CATEGORY", "NETWORK")))
+        } finally {
+            reactivate("NET_VPN");
+        }
+        deactivate("NETWORK");
+        try {
+            assertThat(directory.defaultGroupOfActiveCategory(idOf("CATEGORY", "NET_WIFI")))
                     .isEmpty();
         } finally {
             reactivate("NETWORK");

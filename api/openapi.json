@@ -99,6 +99,44 @@
         "security" : [ ],
         "tags" : [ "system-info-controller" ]
       }
+    },
+    "/api/v1/tickets" : {
+      "post" : {
+        "operationId" : "open",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpenTicketRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Ticket"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error: Problem Details with a stable code"
+          }
+        },
+        "tags" : [ "ticket-controller" ]
+      }
     }
   },
   "components" : {
@@ -158,6 +196,46 @@
           }
         },
         "required" : [ "email", "id", "name", "roles", "username" ]
+      },
+      "OpenTicketRequest" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "An active subcategory, from GET /api/v1/categories"
+          },
+          "description" : {
+            "type" : "string",
+            "description" : "5,000 characters at most",
+            "minLength" : 1
+          },
+          "impact" : {
+            "type" : "string",
+            "description" : "How many people are affected",
+            "enum" : [ "HIGH", "MEDIUM", "LOW" ]
+          },
+          "requesterId" : {
+            "type" : [ "string", "null" ],
+            "description" : "The person concerned, when not the caller: technicians and managers only"
+          },
+          "title" : {
+            "type" : "string",
+            "description" : "5 to 120 characters",
+            "example" : "Écran noir au démarrage",
+            "minLength" : 1
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "INCIDENT", "SERVICE_REQUEST" ]
+          },
+          "urgency" : {
+            "type" : "string",
+            "description" : "Can the requester still work?",
+            "enum" : [ "HIGH", "MEDIUM", "LOW" ]
+          }
+        },
+        "required" : [ "categoryId", "description", "impact", "title", "type", "urgency" ]
       },
       "Problem" : {
         "type" : "object",
@@ -247,6 +325,61 @@
           }
         },
         "required" : [ "application", "database", "schemaVersion", "version" ]
+      },
+      "Ticket" : {
+        "type" : "object",
+        "properties" : {
+          "assignedGroupId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "impact" : {
+            "type" : "string",
+            "enum" : [ "HIGH", "MEDIUM", "LOW" ]
+          },
+          "priority" : {
+            "type" : "string",
+            "description" : "Computed from impact and urgency (RG-01)",
+            "enum" : [ "P1", "P2", "P3", "P4" ]
+          },
+          "reference" : {
+            "type" : "string",
+            "example" : "INC-2026-000123"
+          },
+          "requesterId" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NEW", "ASSIGNED", "IN_PROGRESS", "ON_HOLD", "RESOLVED", "CLOSED", "CANCELLED" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "INCIDENT", "SERVICE_REQUEST" ]
+          },
+          "urgency" : {
+            "type" : "string",
+            "enum" : [ "HIGH", "MEDIUM", "LOW" ]
+          }
+        },
+        "required" : [ "assignedGroupId", "categoryId", "createdAt", "createdBy", "description", "impact", "priority", "reference", "requesterId", "status", "title", "type", "urgency" ]
       }
     },
     "securitySchemes" : {

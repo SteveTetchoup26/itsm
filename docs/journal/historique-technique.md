@@ -178,3 +178,18 @@ développeur.
   Année de la référence calculée à Paris (interprétation : le cahier ne le précise pas).
   `allowEmptyShould` retiré des règles `domain` et `shared` ; il reste sur `application` et
   `adapter` jusqu'à US-01. Tests vus rouges (types vides) avant le code.
+- **US-01, backend** (issue #84) : `V3__create_ticket.sql` (`TICKET` : `PRIORITY` colonne
+  **virtuelle** calculée par Oracle, `DESCRIPTION` en `CLOB` car `MAX_STRING_SIZE = STANDARD`,
+  `VERSION` pour RG-15, contraintes `CK_` en défense en profondeur ; `TICKET_REFERENCE_COUNTER` :
+  une ligne par type et par année, incrémentée dans la transaction de création, donc sans trou
+  ni réutilisation, au prix de créations sérialisées par type). JPA (`ddl-auto=validate`,
+  `TicketEntity` distincte du domaine, conversion à la main plutôt que MapStruct pour une seule
+  entité) ; `CounterTicketReferenceGenerator` (`Propagation.MANDATORY` ; s'appuie sur l'atomicité
+  par instruction d'Oracle). `OpenTicketService` (droit d'agir pour un tiers §11, `Clock` injecté) ;
+  port `CategoryRouting` implémenté par l'API publique `referential.CategoryDirectory`. **Décision
+  du 2026-12-14 : un ticket va dans une sous-catégorie**, jamais une racine. `POST
+  /api/v1/tickets` (201, `@ResponseStatus` pour le contrat) ; `InvalidValueException` et
+  `OperationNotAllowedException` déplacées dans `shared`, traduites en 400 et 403. **CSRF ignoré
+  aussi sans cookie** (décision du 2026-12-14 : 401 au lieu de 403 sans jeton). Tests :
+  `TicketSchemaIT`, `TicketPersistenceIT` (10 créations simultanées, priorité Oracle = domaine),
+  `OpenTicketServiceTest` (faux écrits à la main), `TicketApiIT`. Plus aucun `allowEmptyShould`.
