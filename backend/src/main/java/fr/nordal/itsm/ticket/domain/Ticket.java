@@ -21,6 +21,7 @@ public final class Ticket {
     private final UserId requester;
     private final UserId createdBy;
     private final CategoryId category;
+    private final SupportGroupId assignedGroup;
     private final Impact impact;
     private final Urgency urgency;
     private final TicketStatus status;
@@ -28,7 +29,12 @@ public final class Ticket {
 
     // Checked by open(): every field is present and the reference belongs to the right sequence.
     private Ticket(
-            TicketReference reference, OpenTicket request, UserId requester, UserId createdBy, Instant createdAt) {
+            TicketReference reference,
+            OpenTicket request,
+            SupportGroupId assignedGroup,
+            UserId requester,
+            UserId createdBy,
+            Instant createdAt) {
         this.reference = reference;
         this.type = request.type();
         this.title = request.title();
@@ -36,6 +42,7 @@ public final class Ticket {
         this.requester = requester;
         this.createdBy = createdBy;
         this.category = request.category();
+        this.assignedGroup = assignedGroup;
         this.impact = request.impact();
         this.urgency = request.urgency();
         this.status = TicketStatus.NEW;
@@ -43,11 +50,16 @@ public final class Ticket {
     }
 
     /**
-     * Opens a ticket: status NEW, requester defaulting to the creator, reference taken in the
+     * Opens a ticket in the given support group: status NEW, requester defaulting to the creator, reference taken in the
      * sequence of its type for the current year in Paris (on 31 December at 23:30 UTC, it is already
      * the next year at Nordal).
      */
-    public static Ticket open(OpenTicket request, UserId creator, Instant now, TicketReferenceGenerator references) {
+    public static Ticket open(
+            OpenTicket request,
+            SupportGroupId assignedGroup,
+            UserId creator,
+            Instant now,
+            TicketReferenceGenerator references) {
         Objects.requireNonNull(request, "request");
         TicketType type = Objects.requireNonNull(request.type(), "type");
         Objects.requireNonNull(request.title(), "title");
@@ -55,6 +67,7 @@ public final class Ticket {
         Objects.requireNonNull(request.category(), "category");
         Objects.requireNonNull(request.impact(), "impact");
         Objects.requireNonNull(request.urgency(), "urgency");
+        Objects.requireNonNull(assignedGroup, "assignedGroup");
         Objects.requireNonNull(creator, "creator");
         Objects.requireNonNull(now, "now");
 
@@ -66,7 +79,7 @@ public final class Ticket {
         }
 
         UserId requester = request.requester() != null ? request.requester() : creator;
-        return new Ticket(reference, request, requester, creator, now);
+        return new Ticket(reference, request, assignedGroup, requester, creator, now);
     }
 
     /** Always computed from impact and urgency, never stored apart from them (RG-01). */
@@ -100,6 +113,11 @@ public final class Ticket {
 
     public CategoryId category() {
         return category;
+    }
+
+    /** Decided by the caller: the default group of the category at opening (§8.2). */
+    public SupportGroupId assignedGroup() {
+        return assignedGroup;
     }
 
     public Impact impact() {
