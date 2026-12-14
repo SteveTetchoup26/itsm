@@ -4,6 +4,7 @@ import fr.nordal.itsm.shared.CurrentUserProvider;
 import fr.nordal.itsm.ticket.application.ListMyTicketsService;
 import fr.nordal.itsm.ticket.application.OpenTicketService;
 import fr.nordal.itsm.ticket.application.OpenedTicket;
+import fr.nordal.itsm.ticket.application.ViewTicketService;
 import fr.nordal.itsm.ticket.domain.IdempotencyKey;
 import fr.nordal.itsm.ticket.domain.MyTicketsQuery;
 import fr.nordal.itsm.ticket.domain.TicketStatus;
@@ -17,6 +18,7 @@ import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -36,12 +38,17 @@ class TicketController {
 
     private final OpenTicketService openTicket;
     private final ListMyTicketsService listMyTickets;
+    private final ViewTicketService viewTicket;
     private final CurrentUserProvider currentUserProvider;
 
     TicketController(
-            OpenTicketService openTicket, ListMyTicketsService listMyTickets, CurrentUserProvider currentUserProvider) {
+            OpenTicketService openTicket,
+            ListMyTicketsService listMyTickets,
+            ViewTicketService viewTicket,
+            CurrentUserProvider currentUserProvider) {
         this.openTicket = openTicket;
         this.listMyTickets = listMyTickets;
+        this.viewTicket = viewTicket;
         this.currentUserProvider = currentUserProvider;
     }
 
@@ -91,5 +98,14 @@ class TicketController {
             response.header(IDEMPOTENT_REPLAYED, "true");
         }
         return response.body(TicketResponse.of(opened.ticket()));
+    }
+
+    /**
+     * US-03: the ticket and its public history. 404 when it does not exist, and equally when the
+     * caller is neither its requester nor its creator (RG-12): its existence is not revealed.
+     */
+    @GetMapping("/{reference}")
+    TicketDetailResponse ticket(@Parameter(example = "INC-2026-000123") @PathVariable String reference) {
+        return TicketDetailResponse.of(viewTicket.view(reference, currentUserProvider.currentUser()));
     }
 }

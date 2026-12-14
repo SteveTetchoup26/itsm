@@ -3,6 +3,7 @@ package fr.nordal.itsm.web;
 import fr.nordal.itsm.shared.IdempotencyKeyReusedException;
 import fr.nordal.itsm.shared.InvalidValueException;
 import fr.nordal.itsm.shared.OperationNotAllowedException;
+import fr.nordal.itsm.shared.ResourceNotFoundException;
 import java.net.URI;
 import java.util.Comparator;
 import java.util.List;
@@ -62,6 +63,12 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<Object> invalidValue(InvalidValueException ex, WebRequest request) {
         var error = new FieldError(ex.field(), "Invalid", ex.getMessage());
         return validationProblem(ex, List.of(error), new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
+    }
+
+    // Unknown, or not visible to the caller: the same answer, so that nothing is revealed (RG-12).
+    @ExceptionHandler(ResourceNotFoundException.class)
+    ResponseEntity<Object> notFound(ResourceNotFoundException ex, WebRequest request) {
+        return problem(HttpStatus.NOT_FOUND, ex.getMessage(), request);
     }
 
     // Refused by the rights matrix (§11): the message says which right is missing.

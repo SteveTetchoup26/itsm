@@ -102,6 +102,40 @@ class TicketTest {
         assertThat(first).isNotEqualTo(otherReference);
     }
 
+    @Test
+    void opening_records_a_public_creation_event() {
+        Ticket ticket = Ticket.open(incident(SOPHIE), WORKSTATION, KARIM, NOW, references);
+
+        assertThat(ticket.newEvents())
+                .containsExactly(new TicketEvent(
+                        TicketEventType.CREATED,
+                        EventVisibility.PUBLIC,
+                        KARIM,
+                        NOW,
+                        java.util.Map.of("status", "NEW", "priority", "P2")));
+    }
+
+    @Test
+    void a_restored_ticket_has_no_new_event() {
+        Ticket opened = Ticket.open(incident(SOPHIE), WORKSTATION, SOPHIE, NOW, references);
+
+        Ticket restored =
+                Ticket.restore(opened.reference(), incident(SOPHIE), WORKSTATION, SOPHIE, TicketStatus.NEW, NOW);
+
+        assertThat(restored.newEvents()).isEmpty();
+    }
+
+    @Test
+    void the_requester_and_the_creator_see_the_ticket_nobody_else() {
+        // Karim opened it for Sophie.
+        Ticket ticket = Ticket.open(incident(SOPHIE), WORKSTATION, KARIM, NOW, references);
+        UserId julie = new UserId("00000000-0000-4000-8000-000000000003");
+
+        assertThat(ticket.isVisibleTo(SOPHIE)).isTrue();
+        assertThat(ticket.isVisibleTo(KARIM)).isTrue();
+        assertThat(ticket.isVisibleTo(julie)).isFalse();
+    }
+
     private static OpenTicket incident(UserId requester) {
         return new OpenTicket(
                 TicketType.INCIDENT,

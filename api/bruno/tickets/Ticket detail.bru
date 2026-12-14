@@ -1,0 +1,21 @@
+meta {
+  name: Ticket detail
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tickets/INC-2026-000001
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.history[0].type: eq CREATED
+}
+
+docs {
+  US-03. Replace the reference with one of your tickets ("My tickets"). Someone else's ticket
+  answers 404, exactly like a ticket that does not exist (RG-12).
+}

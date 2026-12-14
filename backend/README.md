@@ -49,6 +49,7 @@ chargées : Spring envoie alors le texte `${ITSM_OWNER_PASSWORD}` comme mot de p
 | `GET /api/v1/me` | Utilisateur du jeton : identifiant, nom, e-mail, rôles |
 | `POST /api/v1/tickets` | Ouvre un ticket (US-01) : 201 avec le ticket (référence, priorité calculée, groupe déduit de la sous-catégorie) ; 400 `VALIDATION_FAILED` si une réponse manque ou enfreint une règle ; 403 pour un tiers sans être technicien ou manager. En-tête facultatif `Idempotency-Key` : un rejeu renvoie le même 201 et le premier ticket (`Idempotent-Replayed: true`), la même clé avec un autre contenu donne 422 `IDEMPOTENCY_KEY_REUSED` |
 | `GET /api/v1/tickets` | Mes tickets, comme demandeur ou créateur (US-02, RG-12) : `status=NEW,ASSIGNED`, `sort=createdAt,desc` (défaut) ou `createdAt,asc`, `page` (dès 0), `size` (1 à 100, 20 par défaut) ; réponse `{content, page, size, totalElements}` |
+| `GET /api/v1/tickets/{reference}` | Détail d'un ticket et son historique public, du plus ancien au plus récent (US-03) ; 404 si le ticket n'existe pas **ou** si l'appelant n'en est ni le demandeur ni le créateur (RG-12 : son existence n'est pas révélée) |
 | `GET /api/v1/categories` | Arbre des catégories actives (deux niveaux, ordre alphabétique français), chacune avec le groupe de support qui reçoit ses tickets |
 | `GET /actuator/health/liveness` | L'application est vivante (ne vérifie pas la base) |
 | `GET /actuator/health/readiness` | L'application est prête : inclut la base (503 si elle est indisponible) |

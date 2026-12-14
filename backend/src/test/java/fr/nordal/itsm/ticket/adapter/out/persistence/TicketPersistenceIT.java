@@ -53,6 +53,9 @@ class TicketPersistenceIT extends OracleIntegrationTest {
     @AfterEach
     void removeTestData() {
         JdbcClient owner = ownerJdbcClient();
+        // The history first: its foreign key forbids removing a ticket that still has events.
+        owner.sql("DELETE FROM TICKET_EVENT WHERE TICKET_ID IN (SELECT ID FROM TICKET WHERE REFERENCE LIKE '%-19__-%')")
+                .update();
         owner.sql("DELETE FROM TICKET WHERE REFERENCE LIKE '%-19__-%'").update();
         owner.sql("DELETE FROM TICKET_REFERENCE_COUNTER WHERE REFERENCE_YEAR < 2000")
                 .update();

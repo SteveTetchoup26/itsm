@@ -1,20 +1,27 @@
 package fr.nordal.itsm.ticket.adapter.out.persistence;
 
+import fr.nordal.itsm.ticket.domain.EventVisibility;
 import fr.nordal.itsm.ticket.domain.MyTicketsQuery;
 import fr.nordal.itsm.ticket.domain.Priority;
+import fr.nordal.itsm.ticket.domain.TicketEvent;
+import fr.nordal.itsm.ticket.domain.TicketEventType;
 import fr.nordal.itsm.ticket.domain.TicketReference;
 import fr.nordal.itsm.ticket.domain.TicketSearch;
 import fr.nordal.itsm.ticket.domain.TicketStatus;
 import fr.nordal.itsm.ticket.domain.TicketSummary;
 import fr.nordal.itsm.ticket.domain.TicketSummaryPage;
 import fr.nordal.itsm.ticket.domain.TicketType;
+import fr.nordal.itsm.ticket.domain.UserId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Lists read with plain SQL rather than JPA: a list loads no aggregate, and the exact statement
@@ -54,10 +61,42 @@ class JdbcTicketSearch implements TicketSearch {
             WHERE (t.REQUESTER_ID = :person OR t.CREATED_BY = :person) AND t.STATUS IN (:statuses)
             """;
 
-    private final JdbcClient jdbcClient;
+    // Public events only (§8.7): the internal ones are never read for a requester. Single condition
+    // on the ticket: IX_TICKET_EVENT_TICKET returns the rows already in date order.
+    static final String PUBLIC_HISTORY = """
+            SELECT e.EVENT_TYPE, e.VISIBILITY, e.ACTOR_ID, e.OCCURRED_AT,
+                   JSON_SERIALIZE(e.DETAILS RETURNING VARCHAR2(4000)) AS DETAILS
+            FROM TICKET_EVENT e
+            JOIN TICKET t ON t.ID = e.TICKET_ID
+            WHERE t.REFERENCE = :reference AND e.VISIBILITY = 'PUBLIC'
+            ORDER BY e.OCCURRED_AT, e.ID
+            """;
 
-    JdbcTicketSearch(JdbcClient jdbcClient) {
+    private static final TypeReference<Map<String, String>> DETAILS = new TypeReference<>() {};
+
+    private final JdbcClient jdbcClient;
+    private final JsonMapper json;
+
+    JdbcTicketSearch(JdbcClient jdbcClient, JsonMapper json) {
         this.jdbcClient = jdbcClient;
+        this.json = json;
+    }
+
+    @Override
+    public List<TicketEvent> publicHistory(TicketReference reference) {
+        return jdbcClient
+                .sql(PUBLIC_HISTORY)
+                .param("reference", reference.toString())
+                .query((row, rowNumber) -> {
+                    String details = row.getString("DETAILS");
+                    return new TicketEvent(
+                            TicketEventType.valueOf(row.getString("EVENT_TYPE")),
+                            EventVisibility.valueOf(row.getString("VISIBILITY")),
+                            new UserId(row.getString("ACTOR_ID")),
+                            row.getObject("OCCURRED_AT", OffsetDateTime.class).toInstant(),
+                            details == null ? Map.of() : json.readValue(details, DETAILS));
+                })
+                .list();
     }
 
     @Override

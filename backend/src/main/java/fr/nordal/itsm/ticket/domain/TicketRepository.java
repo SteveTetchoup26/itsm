@@ -15,6 +15,9 @@ public interface TicketRepository {
      */
     void add(Ticket ticket, IdempotentCreation creation);
 
+    /** A stored ticket, whoever may see it: visibility is the caller's business (RG-12). */
+    Optional<Ticket> findByReference(TicketReference reference);
+
     /** The ticket this person created with this key, if any (a key belongs to its creator). */
     Optional<StoredCreation> findCreation(UserId creator, IdempotencyKey key);
 }
