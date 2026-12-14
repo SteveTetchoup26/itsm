@@ -63,7 +63,7 @@ class CounterTicketReferenceGenerator implements TicketReferenceGenerator {
                     .param("type", type.name())
                     .param("year", year.getValue())
                     .update();
-        } catch (DuplicateKeyException createdMeanwhile) {
+        } catch (DuplicateKeyException _) {
             increment(type, year);
         }
     }

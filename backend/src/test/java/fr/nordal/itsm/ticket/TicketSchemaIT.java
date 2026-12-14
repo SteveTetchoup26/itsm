@@ -73,7 +73,9 @@ class TicketSchemaIT extends OracleIntegrationTest {
         // 5,000 "é" take 10,000 bytes in UTF-8: too much for a VARCHAR2 in STANDARD mode.
         insert("INC-1999-000003", "INCIDENT", "LOW", "LOW", "é".repeat(5000));
 
-        assertThatThrownBy(() -> insert("INC-1999-000004", "INCIDENT", "LOW", "LOW", "é".repeat(5001)))
+        String tooLong = "é".repeat(5001);
+
+        assertThatThrownBy(() -> insert("INC-1999-000004", "INCIDENT", "LOW", "LOW", tooLong))
                 .isInstanceOf(DataAccessException.class)
                 .hasMessageContaining("CK_TICKET_DESCRIPTION");
     }

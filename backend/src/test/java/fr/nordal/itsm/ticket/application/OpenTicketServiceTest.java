@@ -66,7 +66,9 @@ class OpenTicketServiceTest {
 
     @Test
     void refuses_an_unknown_or_inactive_category() {
-        assertThatThrownBy(() -> service.open(request(INACTIVE_CATEGORY, null), SOPHIE))
+        OpenTicket inactive = request(INACTIVE_CATEGORY, null);
+
+        assertThatThrownBy(() -> service.open(inactive, SOPHIE))
                 .isInstanceOf(InvalidValueException.class)
                 .extracting("field")
                 .isEqualTo("categoryId");
@@ -85,13 +87,13 @@ class OpenTicketServiceTest {
         // Rights matrix §11: "Créer un ticket pour un tiers": USER no, TECHNICIAN and MANAGER yes, ADMIN no.
         UserId julie = new UserId("00000000-0000-4000-8000-000000000003");
 
-        assertThatThrownBy(() -> service.open(request(WORKSTATION_CATEGORY, julie), SOPHIE))
-                .isInstanceOf(OperationNotAllowedException.class);
-        assertThatThrownBy(() -> service.open(request(WORKSTATION_CATEGORY, julie), MARC))
-                .isInstanceOf(OperationNotAllowedException.class);
+        OpenTicket forJulie = request(WORKSTATION_CATEGORY, julie);
+
+        assertThatThrownBy(() -> service.open(forJulie, SOPHIE)).isInstanceOf(OperationNotAllowedException.class);
+        assertThatThrownBy(() -> service.open(forJulie, MARC)).isInstanceOf(OperationNotAllowedException.class);
         assertThat(stored).isEmpty();
 
-        Ticket onBehalf = service.open(request(WORKSTATION_CATEGORY, julie), KARIM);
+        Ticket onBehalf = service.open(forJulie, KARIM);
         assertThat(onBehalf.requester()).isEqualTo(julie);
         assertThat(onBehalf.createdBy()).isEqualTo(new UserId(KARIM.id()));
     }

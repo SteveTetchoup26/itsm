@@ -78,7 +78,9 @@ class TicketPersistenceIT extends OracleIntegrationTest {
 
     @Test
     void refuses_to_give_a_number_outside_a_transaction() {
-        assertThatThrownBy(() -> references.next(TicketType.INCIDENT, Year.of(1995)))
+        Year year = Year.of(1995);
+
+        assertThatThrownBy(() -> references.next(TicketType.INCIDENT, year))
                 .isInstanceOf(IllegalTransactionStateException.class);
     }
 
