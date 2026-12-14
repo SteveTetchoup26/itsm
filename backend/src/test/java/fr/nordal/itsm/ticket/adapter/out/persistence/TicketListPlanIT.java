@@ -48,7 +48,7 @@ class TicketListPlanIT extends OracleIntegrationTest {
                 .sql("BEGIN DBMS_STATS.GATHER_TABLE_STATS(USER, 'TICKET', cascade => TRUE); END;")
                 .update();
 
-        String plan = plan(JdbcTicketSearch.pageSql(JdbcTicketSearch.MINE, true));
+        String plan = plan(JdbcTicketSearch.PAGE_NEWEST_FIRST);
         System.out.println(plan);
 
         assertThat(plan).contains("IX_TICKET_REQUESTER", "IX_TICKET_CREATED_BY").doesNotContain("TABLE ACCESS FULL");
