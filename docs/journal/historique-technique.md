@@ -203,3 +203,13 @@ développeur.
   simultanées : la seconde bute sur l'index, sa transaction JPA est perdue (`DuplicateIdempotencyKeyException`),
   le service recommence dans une nouvelle transaction (`TransactionOperations` au lieu de
   `@Transactional`) et renvoie le premier ticket. `Ticket.restore` pour relire un ticket.
+- **US-02, backend** (issue #85) : `GET /api/v1/tickets` (mes tickets, demandeur ou créateur,
+  RG-12 ; `status`, `sort=createdAt,asc|desc`, `page`, `size` ≤ 100 ; réponse de l'ADR-008).
+  Lecture en SQL (`JdbcTicketSearch`, port `TicketSearch`, `TicketSummary`) plutôt que JPA : pas
+  d'agrégat chargé, requête exacte connue. Tri complété par `ID` (pagination stable). **Plan
+  vérifié par un test** (`TicketListPlanIT` : 5 000 tickets, `DBMS_STATS`, `EXPLAIN PLAN` sur la
+  requête de l'adaptateur) : le `OR` est servi par les deux index simples de `V3` combinés en
+  `BITMAP OR`, puis trié. Une migration `V5` ajoutant `CREATED_AT` aux index a été écrite puis
+  **retirée avant fusion** : le plan a montré qu'elle n'évitait pas le tri (le `BITMAP OR` perd
+  l'ordre des index) et coûtait plus cher. Noms de variables liées sans mot réservé Oracle
+  (`:size` et `:offset` donnent `ORA-01745` quand le texte est envoyé tel quel).
