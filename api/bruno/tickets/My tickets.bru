@@ -1,0 +1,27 @@
+meta {
+  name: My tickets
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tickets?status=NEW&sort=createdAt,desc&page=0&size=20
+  body: none
+  auth: inherit
+}
+
+params:query {
+  status: NEW
+  sort: createdAt,desc
+  page: 0
+  size: 20
+}
+
+assert {
+  res.status: eq 200
+  res.body.content: isArray
+}
+
+docs {
+  US-02. Tickets the caller requested or created, newest first, a page at a time.
+}

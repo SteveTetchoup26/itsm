@@ -101,6 +101,79 @@
       }
     },
     "/api/v1/tickets" : {
+      "get" : {
+        "operationId" : "myTickets",
+        "parameters" : [ {
+          "description" : "Statuses to keep, comma separated (NEW,ASSIGNED); all when absent",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "NEW", "ASSIGNED", "IN_PROGRESS", "ON_HOLD", "RESOLVED", "CLOSED", "CANCELLED" ]
+            },
+            "uniqueItems" : true
+          }
+        }, {
+          "description" : "createdAt,desc (default) or createdAt,asc",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "createdAt,desc",
+            "pattern" : "createdAt,(asc|desc)"
+          }
+        }, {
+          "description" : "From 0",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TicketPage"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error: Problem Details with a stable code"
+          }
+        },
+        "tags" : [ "ticket-controller" ]
+      },
       "post" : {
         "operationId" : "open",
         "parameters" : [ {
@@ -389,6 +462,61 @@
           }
         },
         "required" : [ "assignedGroupId", "categoryId", "createdAt", "createdBy", "description", "impact", "priority", "reference", "requesterId", "status", "title", "type", "urgency" ]
+      },
+      "TicketPage" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TicketSummary"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "From 0"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tickets in the whole list"
+          }
+        },
+        "required" : [ "content", "page", "size", "totalElements" ]
+      },
+      "TicketSummary" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "priority" : {
+            "type" : "string",
+            "enum" : [ "P1", "P2", "P3", "P4" ]
+          },
+          "reference" : {
+            "type" : "string",
+            "example" : "INC-2026-000123"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NEW", "ASSIGNED", "IN_PROGRESS", "ON_HOLD", "RESOLVED", "CLOSED", "CANCELLED" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "INCIDENT", "SERVICE_REQUEST" ]
+          }
+        },
+        "required" : [ "createdAt", "priority", "reference", "status", "title", "type" ]
       }
     },
     "securitySchemes" : {
