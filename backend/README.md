@@ -47,6 +47,7 @@ chargées : Spring envoie alors le texte `${ITSM_OWNER_PASSWORD}` comme mot de p
 |---|---|
 | `GET /api/v1/system/info` | Nom et version de l'application, version du schéma, état de la base (public) |
 | `GET /api/v1/me` | Utilisateur du jeton : identifiant, nom, e-mail, rôles |
+| `POST /api/v1/tickets` | Ouvre un ticket (US-01) : 201 avec le ticket (référence, priorité calculée, groupe déduit de la sous-catégorie) ; 400 `VALIDATION_FAILED` si une réponse manque ou enfreint une règle ; 403 pour un tiers sans être technicien ou manager |
 | `GET /api/v1/categories` | Arbre des catégories actives (deux niveaux, ordre alphabétique français), chacune avec le groupe de support qui reçoit ses tickets |
 | `GET /actuator/health/liveness` | L'application est vivante (ne vérifie pas la base) |
 | `GET /actuator/health/readiness` | L'application est prête : inclut la base (503 si elle est indisponible) |
@@ -134,6 +135,17 @@ Deux tests unitaires font échouer le build si ces règles sont violées :
   règles sur `application` et `adapter` tolèrent encore des couches vides (`allowEmptyShould`),
   jusqu'à leurs premières classes en US-01.
 
+### Ouverture d'un ticket (US-01), de l'extérieur vers l'intérieur
+
+1. `adapter.in.web.TicketController` : `POST /api/v1/tickets`, présence des réponses
+   (`@Valid`), utilisateur courant.
+2. `application.OpenTicketService` (`@Transactional`) : droit d'agir pour un tiers (§11), groupe de
+   la sous-catégorie (port `CategoryRouting`), heure (`Clock`), puis `Ticket.open` et
+   `TicketRepository.add`.
+3. `adapter.out.referential` : le routage par l'API publique du module `referential`
+   (`CategoryDirectory`) ; `adapter.out.persistence` : JPA (`TicketEntity`, distincte du domaine)
+   et les références par la table `TICKET_REFERENCE_COUNTER` (sans trou, par type et par année).
+
 ### Domaine du ticket (`ticket.domain`)
 
 Java pur, testé sans Spring ni base (`*Test`, quelques millisecondes) :
@@ -160,6 +172,9 @@ chaque requête porte un jeton d'accès JWT émis par Keycloak (`Authorization: 
   par requête ; pas de session HTTP.
 - **Rôles** : `realm_access.roles` du jeton, convertis en autorités `ROLE_USER`, `ROLE_TECHNICIAN`…
   Les rôles propres à Keycloak (`offline_access`…) sont ignorés.
+- **CSRF** : actif, sauf pour les requêtes qui portent un jeton `Bearer` (ajouté par notre code,
+  jamais par le navigateur) ou qui n'ont aucun cookie (rien qu'une attaque CSRF puisse
+  exploiter ; le client reçoit alors 401 et non 403).
 - **Utilisateur courant** : les modules métier utilisent le port `shared.CurrentUserProvider`,
   jamais Spring Security (module `security`). `GET /api/v1/me` renvoie l'utilisateur du jeton.
 

@@ -1,0 +1,33 @@
+meta {
+  name: Open a ticket
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/tickets
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "type": "INCIDENT",
+    "title": "Écran noir au démarrage",
+    "description": "L'écran reste noir après le logo du fabricant.",
+    "categoryId": 6,
+    "impact": "LOW",
+    "urgency": "HIGH"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.status: eq NEW
+  res.body.priority: eq P3
+}
+
+docs {
+  US-01. categoryId must be an active subcategory: take one from "Active categories"
+  (6 is HW_WORKSTATION on a fresh local database, not guaranteed elsewhere).
+}

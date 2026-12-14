@@ -57,8 +57,15 @@ class SecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // CSRF stays on. The attack relies on credentials the browser adds by itself (cookies);
                 // a bearer token is added by our code only, so requests carrying one need no CSRF token.
-                .csrf(csrf -> csrf.ignoringRequestMatchers(SecurityConfiguration::carriesBearerToken))
+                // Neither does a request without any cookie: it carries no credential at all, and must
+                // get a 401 (authenticate) rather than a 403 from the CSRF filter (decision of 2026-12-14).
+                .csrf(csrf -> csrf.ignoringRequestMatchers(
+                        SecurityConfiguration::carriesBearerToken, SecurityConfiguration::carriesNoCookie))
                 .build();
+    }
+
+    private static boolean carriesNoCookie(HttpServletRequest request) {
+        return request.getHeader(HttpHeaders.COOKIE) == null;
     }
 
     private static boolean carriesBearerToken(HttpServletRequest request) {

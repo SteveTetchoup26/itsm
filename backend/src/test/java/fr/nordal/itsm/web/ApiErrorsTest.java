@@ -3,6 +3,8 @@ package fr.nordal.itsm.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.nordal.itsm.security.TestIdentityProvider;
+import fr.nordal.itsm.shared.InvalidValueException;
+import fr.nordal.itsm.shared.OperationNotAllowedException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -96,8 +98,11 @@ class ApiErrorsTest {
 
     @Test
     void access_denied_is_a_problem() {
-        // A state-changing request without bearer token and without CSRF token.
-        assertProblem(mvc.post().uri("/api/v1/probe"), HttpStatus.FORBIDDEN, "FORBIDDEN");
+        // Refused by the CSRF filter: a cookie, no bearer token and no CSRF token (a forged form).
+        assertProblem(
+                mvc.post().uri("/api/v1/probe").header(HttpHeaders.COOKIE, "SESSION=abc"),
+                HttpStatus.FORBIDDEN,
+                "FORBIDDEN");
     }
 
     @Test
@@ -130,6 +135,31 @@ class ApiErrorsTest {
         assertThat(response).bodyText().doesNotContain("ORA-", "SECRET_TABLE", "IllegalStateException", "fr.nordal");
     }
 
+    @Test
+    void a_business_rule_is_reported_like_a_validation_error() {
+        var response = mvc.get()
+                .uri("/api/v1/probe/rule")
+                .header(HttpHeaders.AUTHORIZATION, bearer())
+                .exchange();
+
+        assertProblem(response, HttpStatus.BAD_REQUEST, "VALIDATION_FAILED");
+        assertThat(response).bodyJson().isLenientlyEqualTo("""
+                {"errors": [{"field": "title", "code": "Invalid",
+                             "message": "The title must have 5 to 120 characters"}]}
+                """);
+    }
+
+    @Test
+    void a_missing_right_is_forbidden_with_its_reason() {
+        var response = mvc.get()
+                .uri("/api/v1/probe/forbidden")
+                .header(HttpHeaders.AUTHORIZATION, bearer())
+                .exchange();
+
+        assertProblem(response, HttpStatus.FORBIDDEN, "FORBIDDEN");
+        assertThat(response).bodyJson().extractingPath("$.detail").asString().contains("on behalf of someone else");
+    }
+
     private void assertProblem(MockMvcTester.MockMvcRequestBuilder request, HttpStatus status, String code) {
         assertProblem(request.exchange(), status, code);
     }
@@ -158,6 +188,17 @@ class ApiErrorsTest {
         @PostMapping("/api/v1/probe")
         String create(@Valid @RequestBody ProbeRequest request) {
             return "created";
+        }
+
+        @GetMapping("/api/v1/probe/rule")
+        String rule() {
+            throw new InvalidValueException("title", "The title must have 5 to 120 characters");
+        }
+
+        @GetMapping("/api/v1/probe/forbidden")
+        String forbidden() {
+            throw new OperationNotAllowedException(
+                    "Only technicians and managers open a ticket on behalf of someone else");
         }
 
         @GetMapping("/api/v1/probe/failure")

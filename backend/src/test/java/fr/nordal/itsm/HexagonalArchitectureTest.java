@@ -26,8 +26,7 @@ class HexagonalArchitectureTest {
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
             .importPackages("fr.nordal.itsm");
 
-    // allowEmptyShould: only on the rules whose layers are still empty (application and adapters
-    // until US-01), so that a rule matching nothing fails instead of passing silently.
+    // No allowEmptyShould: every layer now has classes, and a rule matching nothing must fail.
 
     @Test
     void domainIsPlainJava() {
@@ -65,7 +64,6 @@ class HexagonalArchitectureTest {
                 .dependOnClassesThat()
                 .resideInAPackage(ADAPTER)
                 .because("use cases reach the outside world through the ports of the domain")
-                .allowEmptyShould(true)
                 .check(classes);
     }
 
@@ -78,7 +76,6 @@ class HexagonalArchitectureTest {
                 .dependOnClassesThat()
                 .resideInAnyPackage(APPLICATION, ADAPTER_IN)
                 .because("an outbound adapter implements a port of the domain and knows nothing else")
-                .allowEmptyShould(true)
                 .check(classes);
     }
 
@@ -91,7 +88,6 @@ class HexagonalArchitectureTest {
                 .dependOnClassesThat()
                 .resideInAPackage(ADAPTER_OUT)
                 .because("a controller calls a use case, never the persistence directly")
-                .allowEmptyShould(true)
                 .check(classes);
     }
 }

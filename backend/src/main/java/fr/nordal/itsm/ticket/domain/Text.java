@@ -1,5 +1,7 @@
 package fr.nordal.itsm.ticket.domain;
 
+import fr.nordal.itsm.shared.InvalidValueException;
+
 /** Rules shared by the text values of the domain. */
 final class Text {
 

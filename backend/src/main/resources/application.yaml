@@ -24,6 +24,16 @@ spring:
     # Flyway's default name is lowercase, which Oracle only accepts quoted.
     table: FLYWAY_SCHEMA_HISTORY
 
+  # Hibernate never changes the schema: Flyway does, Hibernate checks the mapping at startup
+  # (ADR-005). No open session in the web layer: every database access stays in a transaction.
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      # Validation reads the table definitions of the owner's schema, not of the connected account.
+      hibernate.default_schema: ${ITSM_OWNER_USER:ITSM_OWNER}
+
   # Resource server: every request carries a JWT access token issued by Keycloak (ADR-007).
   security:
     oauth2:

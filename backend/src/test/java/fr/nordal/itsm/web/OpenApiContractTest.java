@@ -3,6 +3,7 @@ package fr.nordal.itsm.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
+import fr.nordal.itsm.ticket.domain.TicketRepository;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -22,14 +23,17 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * Writes the OpenAPI contract of the whole application to api/openapi.json (ADR-008). The file is
  * versioned: the CI fails when it differs from what the code generates (contract not committed),
  * and reports incompatible changes against main. The database is not needed: its auto-configuration
- * is left out and the only bean that uses it receives a mock.
+ * (JDBC, Flyway, JPA) is left out and the beans that use it are replaced by mocks, so that
+ * "./mvnw test" regenerates the contract without Docker.
  */
 @SpringBootTest(
         properties = {
             "ITSM_API_DOCS_ENABLED=true",
             "spring.autoconfigure.exclude="
                     + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
-                    + "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration",
+                    + "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration,"
+                    + "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,"
+                    + "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration",
             // Without a database there is no "db" health contributor for the readiness group.
             "management.endpoint.health.group.readiness.include=readinessState"
         })
@@ -40,6 +44,10 @@ class OpenApiContractTest {
 
     @MockitoBean
     JdbcClient jdbcClient;
+
+    // Replaces the JPA adapter, which needs the repositories left out above.
+    @MockitoBean
+    TicketRepository ticketRepository;
 
     @Autowired
     MockMvcTester mvc;

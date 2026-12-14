@@ -1,5 +1,6 @@
 package fr.nordal.itsm.ticket.domain;
 
+import fr.nordal.itsm.shared.InvalidValueException;
 import java.time.Year;
 import java.util.Arrays;
 import java.util.Objects;

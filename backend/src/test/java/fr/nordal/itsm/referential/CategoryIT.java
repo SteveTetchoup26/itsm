@@ -6,6 +6,7 @@ import fr.nordal.itsm.OracleIntegrationTest;
 import fr.nordal.itsm.security.TestIdentityProvider;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatusCode;
@@ -16,6 +17,9 @@ class CategoryIT extends OracleIntegrationTest {
 
     @LocalServerPort
     int port;
+
+    @Autowired
+    CategoryDirectory directory;
 
     @Test
     void lists_the_active_categories_as_a_tree_in_french_order() {
@@ -77,6 +81,42 @@ class CategoryIT extends OracleIntegrationTest {
                 client().get().uri("/api/v1/categories").exchange((request, response) -> response.getStatusCode());
 
         assertThat(status.value()).isEqualTo(401);
+    }
+
+    @Test
+    void the_directory_gives_the_group_of_an_active_subcategory_only() {
+        assertThat(directory.defaultGroupOfActiveCategory(idOf("CATEGORY", "NET_VPN")))
+                .hasValue(idOf("SUPPORT_GROUP", "NETWORK_TELECOM"));
+        // A root category is too vague to route a ticket (decision of 2026-12-14).
+        assertThat(directory.defaultGroupOfActiveCategory(idOf("CATEGORY", "NETWORK")))
+                .isEmpty();
+        assertThat(directory.defaultGroupOfActiveCategory(999_999)).isEmpty();
+    }
+
+    @Test
+    void the_directory_refuses_an_inactive_subcategory_or_one_under_an_inactive_root() {
+        deactivate("NET_VPN");
+        try {
+            assertThat(directory.defaultGroupOfActiveCategory(idOf("CATEGORY", "NET_VPN")))
+                    .isEmpty();
+        } finally {
+            reactivate("NET_VPN");
+        }
+        deactivate("NETWORK");
+        try {
+            assertThat(directory.defaultGroupOfActiveCategory(idOf("CATEGORY", "NET_WIFI")))
+                    .isEmpty();
+        } finally {
+            reactivate("NETWORK");
+        }
+    }
+
+    private static long idOf(String table, String code) {
+        return ownerJdbcClient()
+                .sql("SELECT ID FROM " + table + " WHERE CODE = :code")
+                .param("code", code)
+                .query(Long.class)
+                .single();
     }
 
     private List<CategoryResponse> categories() {
