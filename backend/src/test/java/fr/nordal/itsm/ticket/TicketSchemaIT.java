@@ -101,6 +101,73 @@ class TicketSchemaIT extends OracleIntegrationTest {
                 .hasMessageContaining("ORA-41900");
     }
 
+    private static final String FINGERPRINT = "0".repeat(64);
+
+    @Test
+    void several_tickets_of_the_same_person_without_key_are_accepted() {
+        // The trap of a plain UNIQUE (CREATED_BY, IDEMPOTENCY_KEY): (sophie, NULL) twice.
+        insertWithKey("INC-1999-000010", "sophie", null, null);
+        insertWithKey("INC-1999-000011", "sophie", null, null);
+
+        assertThat(count("CREATED_BY = 'sophie' AND REFERENCE IN ('INC-1999-000010', 'INC-1999-000011')"))
+                .isEqualTo(2);
+    }
+
+    @Test
+    void a_person_cannot_use_the_same_key_twice() {
+        insertWithKey("INC-1999-000012", "sophie", "key-0001-abcd", FINGERPRINT);
+
+        assertThatThrownBy(() -> insertWithKey("INC-1999-000013", "sophie", "key-0001-abcd", FINGERPRINT))
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("UK_TICKET_IDEMPOTENCY");
+    }
+
+    @Test
+    void two_people_may_choose_the_same_key() {
+        insertWithKey("INC-1999-000014", "sophie", "key-0002-abcd", FINGERPRINT);
+        insertWithKey("INC-1999-000015", "karim", "key-0002-abcd", FINGERPRINT);
+
+        assertThat(count("IDEMPOTENCY_KEY = 'key-0002-abcd'")).isEqualTo(2);
+    }
+
+    @Test
+    void a_key_goes_with_its_fingerprint_and_has_a_safe_format() {
+        assertThatThrownBy(() -> insertWithKey("INC-1999-000016", "sophie", "key-0003-abcd", null))
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("CK_TICKET_IDEMPOTENCY_PAIR");
+        assertThatThrownBy(() -> insertWithKey("INC-1999-000017", "sophie", "short", FINGERPRINT))
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("CK_TICKET_IDEMPOTENCY_KEY");
+        assertThatThrownBy(() -> insertWithKey("INC-1999-000018", "sophie", "key with spaces", FINGERPRINT))
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("CK_TICKET_IDEMPOTENCY_KEY");
+    }
+
+    private int count(String condition) {
+        return applicationJdbcClient
+                .sql("SELECT COUNT(*) FROM TICKET WHERE " + condition)
+                .query(Integer.class)
+                .single();
+    }
+
+    private void insertWithKey(String reference, String createdBy, String key, String fingerprint) {
+        applicationJdbcClient
+                .sql("""
+                        INSERT INTO TICKET (REFERENCE, TICKET_TYPE, TITLE, DESCRIPTION, REQUESTER_ID, CREATED_BY,
+                                            CATEGORY_ID, ASSIGNED_GROUP_ID, IMPACT, URGENCY, CREATED_AT,
+                                            IDEMPOTENCY_KEY, REQUEST_FINGERPRINT)
+                        VALUES (:reference, 'INCIDENT', 'Écran noir', 'Description', :createdBy, :createdBy,
+                                (SELECT ID FROM CATEGORY WHERE CODE = 'HW_WORKSTATION'),
+                                (SELECT ID FROM SUPPORT_GROUP WHERE CODE = 'WORKSTATION'),
+                                'LOW', 'LOW', SYSTIMESTAMP, :key, :fingerprint)
+                        """)
+                .param("reference", reference)
+                .param("createdBy", createdBy)
+                .param("key", key)
+                .param("fingerprint", fingerprint)
+                .update();
+    }
+
     private void insert(String reference, String type, String impact, String urgency, String description) {
         applicationJdbcClient
                 .sql("""
