@@ -1,5 +1,7 @@
 package fr.nordal.itsm.ticket.domain;
 
+import fr.nordal.itsm.shared.InvalidValueException;
+
 /** Detail of the problem or request: required, 5,000 characters at most (§8.2). */
 public record Description(String value) {
 

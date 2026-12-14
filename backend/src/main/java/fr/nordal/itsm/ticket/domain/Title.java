@@ -1,5 +1,7 @@
 package fr.nordal.itsm.ticket.domain;
 
+import fr.nordal.itsm.shared.InvalidValueException;
+
 /** Short summary of the ticket: 5 to 120 characters, surrounding spaces removed (§8.2). */
 public record Title(String value) {
 

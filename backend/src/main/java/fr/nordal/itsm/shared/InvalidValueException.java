@@ -1,4 +1,4 @@
-package fr.nordal.itsm.ticket.domain;
+package fr.nordal.itsm.shared;
 
 /**
  * A value breaks a rule of the domain. Carries the name of the field, so that the API can answer
