@@ -170,3 +170,11 @@ développeur.
   `CategoryIT`. Limite connue : les tests de désactivation modifient les données de référence
   partagées et les remettent en état dans un `finally` (à revoir si les tests passent en
   parallèle). Reportés : codes de résolution, membres et managers des groupes (RG-18).
+- **I1-06** (issue #83) : domaine du ticket en Java pur (`ticket.domain`) : agrégat `Ticket`
+  (entité, égalité par la référence, ouverture par `Ticket.open`), `Priority.of` écrite comme la
+  matrice du §8.3 (`switch` exhaustifs, 9 cas en `@CsvSource`), objets valeur `record` validés à la
+  construction (longueurs en points de code), `InvalidValueException` avec le champ, port
+  `TicketReferenceGenerator` (l'adaptateur et le choix séquence ou table de compteurs : US-01).
+  Année de la référence calculée à Paris (interprétation : le cahier ne le précise pas).
+  `allowEmptyShould` retiré des règles `domain` et `shared` ; il reste sur `application` et
+  `adapter` jusqu'à US-01. Tests vus rouges (types vides) avant le code.

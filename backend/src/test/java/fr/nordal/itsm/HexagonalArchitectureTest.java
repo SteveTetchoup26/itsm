@@ -26,8 +26,8 @@ class HexagonalArchitectureTest {
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
             .importPackages("fr.nordal.itsm");
 
-    // allowEmptyShould: the layers are still empty; to remove with the first domain classes (I1-06),
-    // so that a rule matching nothing fails instead of passing silently.
+    // allowEmptyShould: only on the rules whose layers are still empty (application and adapters
+    // until US-01), so that a rule matching nothing fails instead of passing silently.
 
     @Test
     void domainIsPlainJava() {
@@ -38,7 +38,6 @@ class HexagonalArchitectureTest {
                 .onlyDependOnClassesThat()
                 .resideInAnyPackage("java..", DOMAIN, SHARED)
                 .because("business rules must be testable without Spring, JPA or a database")
-                .allowEmptyShould(true)
                 .check(classes);
     }
 
@@ -54,7 +53,6 @@ class HexagonalArchitectureTest {
                 .onlyDependOnClassesThat()
                 .resideInAnyPackage("java..", SHARED)
                 .because("the domain depends on shared: a framework in shared would leak into every domain")
-                .allowEmptyShould(true)
                 .check(classes);
     }
 
