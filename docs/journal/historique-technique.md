@@ -193,3 +193,13 @@ développeur.
   aussi sans cookie** (décision du 2026-12-14 : 401 au lieu de 403 sans jeton). Tests :
   `TicketSchemaIT`, `TicketPersistenceIT` (10 créations simultanées, priorité Oracle = domaine),
   `OpenTicketServiceTest` (faux écrits à la main), `TicketApiIT`. Plus aucun `allowEmptyShould`.
+- **US-01, idempotence** (ADR-008, règle 14) : `V4__ticket_idempotency_key.sql` (clé et empreinte
+  SHA-256 de la requête dans `TICKET`, écrites dans la même transaction que le ticket ; index unique
+  **sur expression** `(CASE WHEN IDEMPOTENCY_KEY IS NOT NULL THEN CREATED_BY END, IDEMPOTENCY_KEY)`,
+  car un `UNIQUE (CREATED_BY, IDEMPOTENCY_KEY)` refuserait deux tickets sans clé du même
+  utilisateur : vérifié sur Oracle 26ai). Une clé est propre à son créateur. Rejeu : même 201,
+  `Idempotent-Replayed: true` ; autre contenu : 422 `IDEMPOTENCY_KEY_REUSED`. Empreinte calculée
+  sur la requête normalisée par le domaine, champs préfixés par leur longueur. Course entre requêtes
+  simultanées : la seconde bute sur l'index, sa transaction JPA est perdue (`DuplicateIdempotencyKeyException`),
+  le service recommence dans une nouvelle transaction (`TransactionOperations` au lieu de
+  `@Transactional`) et renvoie le premier ticket. `Ticket.restore` pour relire un ticket.

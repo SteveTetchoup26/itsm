@@ -1,5 +1,6 @@
 package fr.nordal.itsm.web;
 
+import fr.nordal.itsm.shared.IdempotencyKeyReusedException;
 import fr.nordal.itsm.shared.InvalidValueException;
 import fr.nordal.itsm.shared.OperationNotAllowedException;
 import java.net.URI;
@@ -37,6 +38,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     static final String TYPES = "https://itsm-nordal.duckdns.org/errors/";
     static final String VALIDATION_FAILED = "VALIDATION_FAILED";
     static final String INTERNAL_ERROR = "INTERNAL_ERROR";
+    static final String IDEMPOTENCY_KEY_REUSED = "IDEMPOTENCY_KEY_REUSED";
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
@@ -66,6 +68,14 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(OperationNotAllowedException.class)
     ResponseEntity<Object> operationNotAllowed(OperationNotAllowedException ex, WebRequest request) {
         return problem(HttpStatus.FORBIDDEN, ex.getMessage(), request);
+    }
+
+    // The client reused an Idempotency-Key for another request (ADR-008, rule 14): its bug, not ours.
+    @ExceptionHandler(IdempotencyKeyReusedException.class)
+    ResponseEntity<Object> idempotencyKeyReused(IdempotencyKeyReusedException ex, WebRequest request) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
+        body.setProperty("code", IDEMPOTENCY_KEY_REUSED);
+        return complete(ResponseEntity.unprocessableContent().body(body));
     }
 
     // Last resort: the cause goes to the logs, never to the client (no SQL, class or stack trace).

@@ -7,6 +7,9 @@ import fr.nordal.itsm.OracleIntegrationTest;
 import fr.nordal.itsm.security.TestIdentityProvider;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -95,6 +98,78 @@ class TicketApiIT extends OracleIntegrationTest {
         assertThat(response.status()).isEqualTo(401);
     }
 
+    @Test
+    void a_replayed_request_returns_the_first_ticket() {
+        String key = UUID.randomUUID().toString();
+        String json = body(idOf("CATEGORY", "HW_WORKSTATION"), null, TITLE);
+
+        Response first = post(TestIdentityProvider.token(), json, key);
+        Response replay = post(TestIdentityProvider.token(), json, key);
+
+        assertThat(first.status()).isEqualTo(201);
+        assertThat(first.replayed()).isNull();
+        assertThat(replay.status()).isEqualTo(201);
+        assertThat(replay.replayed()).isEqualTo("true");
+        assertThat(replay.<String>read("$.reference")).isEqualTo(first.read("$.reference"));
+        assertThat(ticketsWithKey(key)).isEqualTo(1);
+    }
+
+    @Test
+    void the_same_key_with_another_content_is_refused() {
+        String key = UUID.randomUUID().toString();
+        long category = idOf("CATEGORY", "HW_WORKSTATION");
+        post(TestIdentityProvider.token(), body(category, null, TITLE), key);
+
+        Response other = post(TestIdentityProvider.token(), body(category, null, TITLE + " (bis)"), key);
+
+        assertThat(other.status()).isEqualTo(422);
+        assertThat(other.<String>read("$.code")).isEqualTo("IDEMPOTENCY_KEY_REUSED");
+        assertThat(ticketsWithKey(key)).isEqualTo(1);
+    }
+
+    @Test
+    void a_malformed_key_is_a_validation_error() {
+        Response response =
+                post(TestIdentityProvider.token(), body(idOf("CATEGORY", "HW_WORKSTATION"), null, TITLE), "bad key");
+
+        assertThat(response.status()).isEqualTo(400);
+        assertThat(response.<String>read("$.errors[0].field")).isEqualTo("Idempotency-Key");
+    }
+
+    @Test
+    void simultaneous_requests_with_the_same_key_create_one_ticket() throws Exception {
+        // A double click, or a retry sent before the first answer: both get the same ticket.
+        String key = UUID.randomUUID().toString();
+        String json = body(idOf("CATEGORY", "HW_WORKSTATION"), null, TITLE);
+        String token = TestIdentityProvider.token();
+
+        List<Response> responses;
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var futures = IntStream.range(0, 5)
+                    .mapToObj(i -> executor.submit(() -> post(token, json, key)))
+                    .toList();
+            responses = new java.util.ArrayList<>();
+            for (var future : futures) {
+                responses.add(future.get());
+            }
+        }
+
+        assertThat(responses).extracting(Response::status).containsOnly(201);
+        assertThat(responses)
+                .extracting(r -> r.<String>read("$.reference"))
+                .containsOnly(responses.getFirst().<String>read("$.reference"));
+        assertThat(responses).filteredOn(r -> r.replayed() == null).hasSize(1);
+        assertThat(ticketsWithKey(key)).isEqualTo(1);
+    }
+
+    private static int ticketsWithKey(String key) {
+        return ownerJdbcClient()
+                .sql("SELECT COUNT(*) FROM TICKET WHERE IDEMPOTENCY_KEY = :key")
+                .param("key", key)
+                .query(Integer.class)
+                .single();
+    }
+
     private static String body(long categoryId, String requesterId, String title) {
         return """
                 {"type": "INCIDENT", "title": "%s",
@@ -104,6 +179,10 @@ class TicketApiIT extends OracleIntegrationTest {
     }
 
     private Response post(String token, String json) {
+        return post(token, json, null);
+    }
+
+    private Response post(String token, String json, String idempotencyKey) {
         return RestClient.create("http://localhost:" + port)
                 .post()
                 .uri("/api/v1/tickets")
@@ -112,11 +191,15 @@ class TicketApiIT extends OracleIntegrationTest {
                     if (token != null) {
                         headers.setBearerAuth(token);
                     }
+                    if (idempotencyKey != null) {
+                        headers.set("Idempotency-Key", idempotencyKey);
+                    }
                 })
                 .body(json)
                 .exchange((request, response) -> new Response(
                         response.getStatusCode().value(),
                         response.getHeaders().getFirst(HttpHeaders.LOCATION),
+                        response.getHeaders().getFirst("Idempotent-Replayed"),
                         new String(response.getBody().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)));
     }
 
@@ -128,7 +211,7 @@ class TicketApiIT extends OracleIntegrationTest {
                 .single();
     }
 
-    record Response(int status, String location, String body) {
+    record Response(int status, String location, String replayed, String body) {
         <T> T read(String path) {
             return JsonPath.read(body, path);
         }

@@ -103,6 +103,15 @@
     "/api/v1/tickets" : {
       "post" : {
         "operationId" : "open",
+        "parameters" : [ {
+          "description" : "One per intention to create, for instance a UUID (8 to 64 letters, digits or _ . : -): a replay returns the first ticket (ADR-008)",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
