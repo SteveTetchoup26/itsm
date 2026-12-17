@@ -102,6 +102,11 @@ svg {
   border-inline-end: 1px solid var(--mat-sys-outline-variant);
 }
 
+// Space between the items: the hover background must not touch the active one.
+.navigation .mat-mdc-list-item + .mat-mdc-list-item {
+  margin-top: 4px;
+}
+
 .content {
   min-height: 100%;
   box-sizing: border-box;
