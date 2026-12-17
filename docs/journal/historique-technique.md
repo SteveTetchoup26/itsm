@@ -222,3 +222,16 @@ développeur.
   ticket invisible, inconnu ou une référence mal formée donnent le même 404
   (`ResourceNotFoundException` dans `shared`). `GET /api/v1/tickets/{reference}` renvoie le
   ticket et l'historique public. Les nettoyages de tests suppriment l'historique avant les tickets.
+- **I1-10, frontend** (issue #87) : connexion OIDC (`angular-auth-oidc-client` 22, Authorization
+  Code avec PKCE), garde `autoLoginPartialRoutesGuard` sur une route parente (toute page ajoutée
+  est protégée), intercepteur limité à `/api/`, déconnexion de Keycloak, nom et rôles par
+  `GET /api/v1/me`. Renouvellement par jeton de rafraîchissement 30 s avant l'expiration ; en cas
+  d'échec, bandeau « session expirée ». Adresse de Keycloak lue dans `/config.json` (une image
+  pour tous les environnements), jamais mise en cache sans revalidation par Nginx. Deux trous de
+  la bibliothèque comblés : Keycloak arrêté donnait une page blanche, et un refus renvoyait vers
+  une route inexistante ; les deux mènent à « Connexion impossible ». Angular Material, thème
+  généré depuis `#2F5D8A`, contenu centré (1 280 px, ou 800 px pour les textes). Piège de test :
+  l'intercepteur ignore tout tant que la configuration n'est pas chargée, donc les cas « jeton
+  jamais envoyé » passaient à vide ; le test passe maintenant par `checkAuth`. **Reste à faire
+  avant la mise en ligne** : `Content-Security-Policy` (§17), rotation des jetons de
+  rafraîchissement dans Keycloak (`revokeRefreshToken`), `config.json` de production.

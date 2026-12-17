@@ -1,0 +1,132 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 10;
+  inset: 8px auto auto 8px;
+  padding: 12px 16px;
+
+  &:not(:focus) {
+    transform: translateY(-200%);
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 0 16px;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+
+  // The Material buttons of the header are drawn on the primary colour.
+  --mat-icon-button-icon-color: currentColor;
+  --mat-button-outlined-label-text-color: currentColor;
+  --mat-button-outlined-outline-color: currentColor;
+
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-inline-start: auto;
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  text-align: end;
+  font-size: 0.875rem;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.roles {
+  font-size: 0.75rem;
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+.body {
+  flex: 1;
+
+  --mat-sidenav-container-background-color: #fff;
+  --mat-sidenav-container-shape: 0;
+  --mat-sidenav-content-background-color: var(--mat-sys-surface);
+}
+
+.navigation {
+  width: 260px;
+  padding: 12px;
+  border-inline-end: 1px solid var(--mat-sys-outline-variant);
+}
+
+// Space between the items: the hover background must not touch the active one.
+.navigation .mat-mdc-list-item + .mat-mdc-list-item {
+  margin-top: 4px;
+}
+
+.content {
+  min-height: 100%;
+  box-sizing: border-box;
+  outline: none;
+}
+
+// Down to 320px wide without horizontal scrolling (WCAG 1.4.10).
+@media (max-width: 599.98px) {
+  .header {
+    padding: 0 8px;
+  }
+
+  .identity,
+  .brand svg {
+    display: none;
+  }
+
+  .sign-out {
+    --mat-button-outlined-horizontal-padding: 12px;
+
+    white-space: nowrap;
+  }
+}
