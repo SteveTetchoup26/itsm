@@ -18,7 +18,7 @@ Modèle : [0000-template.md](0000-template.md)
 | ADR-008 | Conventions d'API : actions métier explicites, Problem Details | I1 | Accepté |
 | ADR-009 | Stockage des pièces jointes | I2 | À rédiger |
 | ADR-010 | Historique d'audit : application ou trigger | I2 | À rédiger |
-| ADR-011 | Base de données de Keycloak en ligne | I1 | À rédiger |
+| ADR-011 | Base de données de Keycloak en ligne | I1 | Accepté |
 | ADR-012 | Mode de déploiement et accès SSH | I0 | Accepté |
 | ADR-013 | Kafka ou RabbitMQ, et outbox transactionnelle | I4 | À rédiger |
 | ADR-014 | Envoi réel d'e-mails en ligne | I4 | À rédiger |
