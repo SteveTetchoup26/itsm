@@ -1,14 +1,16 @@
 # Frontend (Angular)
 
 Application web de la plateforme ITSM : Angular 22 (composants autonomes, signals, sans
-`zone.js`), TypeScript 6, SCSS. Angular Material arrive en I1.
+`zone.js`), TypeScript 6, SCSS, Angular Material (Material 3).
 
-Pour l'instant, une seule page : l'état du système (versions de l'application et du schéma,
-état de la base), lu sur `GET /api/v1/system/info`.
+Pages : l'accueil et l'état du système (versions de l'application et du schéma, état de la
+base). Toutes demandent une connexion par Keycloak, sauf la page « Connexion impossible ».
 
 ## Prérequis
 
 - Node.js 24 (LTS) et npm.
+- Keycloak démarré sur le port 8081 (voir [deploy/compose](../deploy/compose/README.md)) : sans
+  lui, l'application affiche « Connexion impossible ».
 - Pour voir des données : le backend démarré sur le port 8080 (voir [backend](../backend/README.md)).
 
 ## Commandes
@@ -37,6 +39,36 @@ Le code appelle toujours des URL **relatives** (`/api/...`), jamais `http://loca
 
 Toute modification de `proxy.conf.json` demande de redémarrer `npm start`.
 
+## Connexion (OpenID Connect)
+
+`angular-auth-oidc-client` gère le flux Authorization Code avec PKCE
+([ADR-007](../docs/adr/0007-identite-keycloak.md)) ; le réglage est dans
+`src/app/core/auth/oidc.config.ts`.
+
+- **Routes** : toute page ajoutée sous la route protégée de `app.routes.ts` est protégée sans
+  rien ajouter. Après la connexion, l'utilisateur revient à la page demandée.
+- **Jeton** : ajouté seulement aux URL relatives `/api/`, jamais à un autre site. Il dure 5
+  minutes et se renouvelle en arrière-plan. Si le renouvellement échoue, un bandeau propose de
+  se reconnecter, sans quitter la page.
+- **Stockage** : `sessionStorage`, propre à l'onglet et vidé à sa fermeture. Un script injecté
+  (XSS) pourrait le lire : d'où la durée courte, et la `Content-Security-Policy` à ajouter avant
+  la mise en ligne.
+- **Nom et rôles** : lus sur `GET /api/v1/me`. Ils servent à l'affichage ; c'est toujours le
+  backend qui contrôle les droits.
+- **Adresse de Keycloak** : lue au démarrage dans `/config.json` (`public/config.json` en
+  développement). Elle n'est pas compilée : la même image Docker sert partout, il suffit de
+  remplacer `/usr/share/nginx/html/config.json`.
+
+## Thème et mise en page
+
+`src/theme/_theme-colors.scss` est **généré** à partir du bleu acier `#2F5D8A`
+(`ng generate @angular/material:theme-color`) ; `src/styles.scss` l'applique. Dans les
+composants, utiliser les variables `--mat-sys-*`, pas des couleurs en dur. La police Inter est
+livrée avec l'application, sans appel à un site externe.
+
+Chaque page se place dans `<div class="page">` (1 280 px au plus, pour les tableaux), avec
+`page--narrow` (800 px) pour les textes et les formulaires.
+
 ## Image Docker
 
 `Dockerfile` multi-étapes : build Angular avec Node sur l'architecture de la machine, puis
@@ -58,7 +90,9 @@ docker run --rm -p 127.0.0.1:8082:8080 itsm-frontend:local   # http://localhost:
 ## Organisation
 
 Le code est rangé par fonctionnalité : `src/app/system/` contient le composant `SystemStatus`,
-son gabarit, ses styles, son test et le type `SystemInfo` (contrat de l'API).
+son gabarit, ses styles, son test et le type `SystemInfo` (contrat de l'API). `src/app/core/`
+contient ce qui sert à toutes : `auth/` (connexion) et `layout/` (en-tête et navigation).
+`src/testing/` fournit aux tests la vraie bibliothèque OIDC, avec un stockage en mémoire.
 
 ## VS Code
 
