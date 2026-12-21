@@ -1,0 +1,142 @@
+<div class="page page--narrow">
+  <h1>Créer un ticket</h1>
+  <p class="intro">
+    Tous les champs sont obligatoires. La priorité est calculée à partir de vos réponses.
+  </p>
+
+  <form class="card" [formRoot]="ticketForm">
+    <fieldset>
+      <legend>Votre ticket concerne</legend>
+      <div class="choices choices--wide">
+        <label class="choice">
+          <input type="radio" value="INCIDENT" [formField]="ticketForm.type" />
+          <span>
+            <span class="choice-title">Quelque chose ne fonctionne pas</span>
+            <span class="choice-hint">Un incident : panne, erreur, lenteur</span>
+          </span>
+        </label>
+        <label class="choice">
+          <input type="radio" value="SERVICE_REQUEST" [formField]="ticketForm.type" />
+          <span>
+            <span class="choice-title">J'ai besoin de quelque chose</span>
+            <span class="choice-hint">Une demande : matériel, logiciel, accès</span>
+          </span>
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="row">
+      <mat-form-field appearance="outline">
+        <mat-label>Catégorie</mat-label>
+        <mat-select [formField]="ticketForm.rootCategoryId" (selectionChange)="selectRoot()">
+          @for (root of categories.value(); track root.id) {
+            <mat-option [value]="root.id">{{ root.label }}</mat-option>
+          }
+        </mat-select>
+        @for (error of ticketForm.rootCategoryId().errors(); track $index) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Précisez</mat-label>
+        <mat-select [formField]="ticketForm.categoryId">
+          @for (sub of subcategories(); track sub.id) {
+            <mat-option [value]="sub.id">{{ sub.label }}</mat-option>
+          }
+        </mat-select>
+        @for (error of ticketForm.categoryId().errors(); track $index) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+    @if (categories.error()) {
+      <p class="form-error" role="alert">Les catégories n'ont pas pu être chargées.</p>
+    }
+    @if (assignedGroup(); as group) {
+      <p class="hint">Votre ticket sera traité par l'équipe « {{ group }} ».</p>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Titre</mat-label>
+      <input matInput [formField]="ticketForm.title" />
+      <mat-hint>En quelques mots, par exemple « Écran noir au démarrage »</mat-hint>
+      @for (error of ticketForm.title().errors(); track $index) {
+        <mat-error>{{ error.message }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Description</mat-label>
+      <textarea matInput rows="5" [formField]="ticketForm.description"></textarea>
+      <mat-hint>Que se passe-t-il, depuis quand, qu'avez-vous déjà essayé ?</mat-hint>
+      <mat-hint align="end"
+        >{{ ticketForm.description().value().length }} / {{ descriptionMax }}</mat-hint
+      >
+      @for (error of ticketForm.description().errors(); track $index) {
+        <mat-error>{{ error.message }}</mat-error>
+      }
+    </mat-form-field>
+
+    <fieldset [attr.aria-describedby]="ticketForm.impact().touched() ? 'impact-errors' : null">
+      <legend>Combien de personnes sont touchées ?</legend>
+      <div class="choices">
+        @for (answer of impactAnswers; track answer[0]) {
+          <label class="choice choice--compact">
+            <input type="radio" [value]="answer[0]" [formField]="ticketForm.impact" />
+            {{ answer[1] }}
+          </label>
+        }
+      </div>
+      <div id="impact-errors">
+        @if (ticketForm.impact().touched()) {
+          @for (error of ticketForm.impact().errors(); track $index) {
+            <p class="form-error">{{ error.message }}</p>
+          }
+        }
+      </div>
+    </fieldset>
+
+    <fieldset [attr.aria-describedby]="ticketForm.urgency().touched() ? 'urgency-errors' : null">
+      <legend>Pouvez-vous travailler ?</legend>
+      <div class="choices">
+        @for (answer of urgencyAnswers; track answer[0]) {
+          <label class="choice choice--compact">
+            <input type="radio" [value]="answer[0]" [formField]="ticketForm.urgency" />
+            {{ answer[1] }}
+          </label>
+        }
+      </div>
+      <div id="urgency-errors">
+        @if (ticketForm.urgency().touched()) {
+          @for (error of ticketForm.urgency().errors(); track $index) {
+            <p class="form-error">{{ error.message }}</p>
+          }
+        }
+      </div>
+    </fieldset>
+
+    <div class="estimate" role="status">
+      @if (estimatedPriority(); as priority) {
+        Priorité estimée <app-priority-badge [priority]="priority" />
+      } @else {
+        Répondez aux deux questions pour voir la priorité estimée.
+      }
+    </div>
+
+    <div role="alert">
+      @if (sendingFailure(); as failure) {
+        <p class="form-error">{{ failure }}</p>
+      }
+      @for (error of ticketForm().errors(); track $index) {
+        <p class="form-error">{{ error.message }}</p>
+      }
+    </div>
+
+    <div class="actions">
+      <a matButton="outlined" routerLink="/tickets">Annuler</a>
+      <button matButton="filled" type="submit" [disabled]="ticketForm().submitting()">
+        {{ ticketForm().submitting() ? 'Création…' : 'Créer le ticket' }}
+      </button>
+    </div>
+  </form>
+</div>

@@ -1,6 +1,6 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 import {
   authInterceptor,
   provideAuth,
@@ -14,7 +14,9 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideHttpClient(withInterceptors([authInterceptor()])),
-    provideRouter(routes),
+    // Route and query parameters arrive as component inputs (TicketList, TicketDetailPage).
+    provideRouter(routes, withComponentInputBinding()),
+    { provide: LOCALE_ID, useValue: 'fr' },
     // Handles the return from Keycloak before the first page is displayed.
     provideAuth(
       { loader: { provide: StsConfigLoader, useFactory: oidcConfigLoader } },

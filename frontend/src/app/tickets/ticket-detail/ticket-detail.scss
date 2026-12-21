@@ -1,0 +1,135 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  color: var(--mat-sys-primary);
+  font-weight: 600;
+
+  svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+}
+
+.heading {
+  margin-bottom: 24px;
+
+  h1 {
+    margin: 4px 0 12px;
+  }
+}
+
+.reference {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+
+  > :first-child {
+    flex: 3 1 420px;
+  }
+
+  > :last-child {
+    flex: 2 1 280px;
+  }
+}
+
+.card {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 16px;
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+h2 {
+  margin: 0 0 12px;
+  font: var(--mat-sys-title-medium);
+}
+
+.description {
+  margin: 0 0 24px;
+  // The description is typed by a person: keep its line breaks, never interpret it as HTML.
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px 24px;
+  margin: 0;
+}
+
+dt {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+dd {
+  margin: 4px 0 0;
+  font-weight: 500;
+}
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+    display: flex;
+    gap: 16px;
+    padding-bottom: 20px;
+  }
+
+  // The line between two events.
+  li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    top: 28px;
+    bottom: 0;
+    left: 11px;
+    width: 2px;
+    background: var(--mat-sys-outline-variant);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.dot {
+  flex: 0 0 24px;
+  height: 24px;
+  border: 8px solid var(--mat-sys-primary);
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: #fff;
+}
+
+.event-title {
+  font-weight: 600;
+}
+
+.event-meta {
+  margin: 2px 0 6px !important;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}

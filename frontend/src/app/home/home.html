@@ -1,0 +1,49 @@
+<div class="page">
+  <h1>Bonjour{{ user.hasValue() ? ' ' + displayName(user.value()) : '' }}</h1>
+  <p class="intro">Un problème ou un besoin informatique ? Le support vous répond.</p>
+
+  <section class="card shortcut" aria-labelledby="create-title">
+    <div>
+      <h2 id="create-title">Signaler un problème ou faire une demande</h2>
+      <p>Deux questions simples suffisent : moins de deux minutes.</p>
+    </div>
+    <a matButton="filled" routerLink="/tickets/new">Créer un ticket</a>
+  </section>
+
+  <section class="card" aria-labelledby="open-title">
+    <div class="section-heading">
+      <h2 id="open-title">Mes tickets ouverts</h2>
+      <a routerLink="/tickets">Voir tous mes tickets</a>
+    </div>
+    @if (openTickets.error()) {
+      <p role="alert">Vos tickets n'ont pas pu être chargés.</p>
+    } @else if (openTickets.hasValue()) {
+      @let tickets = openTickets.value().content;
+      @if (tickets.length === 0) {
+        <p>Aucun ticket ouvert.</p>
+      } @else {
+        <ul>
+          @for (ticket of tickets; track ticket.reference) {
+            <li>
+              <a class="ticket" [routerLink]="['/tickets', ticket.reference]">
+                <span>
+                  <span class="meta"
+                    >{{ ticket.reference }} ·
+                    {{ ticket.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span
+                  >
+                  <span class="title">{{ ticket.title }}</span>
+                </span>
+                <span class="badges">
+                  <app-priority-badge [priority]="ticket.priority" />
+                  <app-status-badge [status]="ticket.status" />
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+      <p>Chargement…</p>
+    }
+  </section>
+</div>

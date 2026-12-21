@@ -74,6 +74,19 @@
         </a>
         <a
           mat-list-item
+          routerLink="/tickets"
+          routerLinkActive
+          #tickets="routerLinkActive"
+          ariaCurrentWhenActive="page"
+          [activated]="tickets.isActive"
+        >
+          <svg matListItemIcon viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1" />
+          </svg>
+          Mes tickets
+        </a>
+        <a
+          mat-list-item
           routerLink="/system"
           routerLinkActive
           #system="routerLinkActive"
@@ -86,6 +99,14 @@
           État du système
         </a>
       </mat-nav-list>
+      <a
+        matButton="filled"
+        class="create"
+        routerLink="/tickets/new"
+        (click)="compact() && navigation.close()"
+      >
+        Créer un ticket
+      </a>
     </nav>
   </mat-sidenav>
 
