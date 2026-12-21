@@ -3,8 +3,9 @@
 Application web de la plateforme ITSM : Angular 22 (composants autonomes, signals, sans
 `zone.js`), TypeScript 6, SCSS, Angular Material (Material 3).
 
-Pages : l'accueil et l'état du système (versions de l'application et du schéma, état de la
-base). Toutes demandent une connexion par Keycloak, sauf la page « Connexion impossible ».
+Pages : l'accueil (raccourci et tickets ouverts), **Mes tickets** (`/tickets`), la **création**
+(`/tickets/new`), le **détail** (`/tickets/INC-2026-000123`) et l'état du système. Toutes
+demandent une connexion par Keycloak, sauf la page « Connexion impossible ».
 
 ## Prérequis
 
@@ -68,6 +69,22 @@ livrée avec l'application, sans appel à un site externe.
 
 Chaque page se place dans `<div class="page">` (1 280 px au plus, pour les tableaux), avec
 `page--narrow` (800 px) pour les textes et les formulaires.
+
+## Écrans des tickets (`src/app/tickets/`)
+
+- **Liste** : le filtre, le tri et la page sont dans l'adresse (`?status=NEW&sort=asc&page=2`,
+  page comptée à partir de 1 pour les personnes). Une liste se partage et le bouton Retour la
+  retrouve. Le routeur passe ces valeurs aux `input()` du composant (`withComponentInputBinding`).
+- **Création** : Signal Forms (`@angular/forms/signals`, stables en Angular 22). Les règles de
+  longueur sont aussi vérifiées par le backend, qui reste juge ; ses refus (`VALIDATION_FAILED`)
+  s'affichent sous le bon champ, en français. La clé `Idempotency-Key` reste la même tant que le
+  contenu envoyé ne change pas : après une coupure réseau, « Créer le ticket » ne crée pas de
+  doublon. La priorité estimée est un aperçu ; c'est le backend qui la calcule (RG-01).
+- **Détail** : un ticket inconnu ou invisible donnent le même « Ticket introuvable » (404,
+  RG-12). L'API ne donne que des identifiants de personnes : la page affiche « Vous » ou « Une
+  autre personne » en attendant l'annuaire (I2).
+- Les libellés des statuts, priorités et réponses sont dans `ticket.ts` (cahier fonctionnel §8.3
+  et §8.4).
 
 ## Image Docker
 

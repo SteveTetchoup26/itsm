@@ -235,3 +235,14 @@ développeur.
   jamais envoyé » passaient à vide ; le test passe maintenant par `checkAuth`. **Reste à faire
   avant la mise en ligne** : `Content-Security-Policy` (§17), rotation des jetons de
   rafraîchissement dans Keycloak (`revokeRefreshToken`), `config.json` de production.
+- **I1-11, frontend** (issue #88) : écrans de US-01 à US-03 et accueil (§14). Liste : filtre,
+  tri et page dans l'adresse, liés aux `input()` par `withComponentInputBinding`, valeurs
+  inattendues ignorées ; tableau sur ordinateur, cartes sous 600 px. Création en **Signal
+  Forms** (stables en Angular 22) : radios natives en cartes, `mat-select` et `matInput` liés par
+  `[formField]`, refus `VALIDATION_FAILED` du backend placés sous le bon champ en français.
+  **Piège trouvé par un test** : une erreur rendue au niveau du formulaire le laisse invalide
+  jusqu'à la modification d'un champ, ce qui empêchait de renvoyer les mêmes réponses après une
+  coupure réseau ; l'échec d'envoi est donc un signal à part. `Idempotency-Key` gardée tant que le
+  contenu est identique (vérifié dans Chrome : coupure, nouvel envoi, même clé, un seul ticket).
+  Priorité estimée : troisième copie de la matrice §8.3, testée sur ses 9 cas. Détail : « Vous »
+  ou « Une autre personne » faute de noms dans l'API (annuaire en I2). Locale `fr`.

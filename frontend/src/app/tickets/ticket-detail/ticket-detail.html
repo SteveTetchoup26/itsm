@@ -1,0 +1,90 @@
+<div class="page">
+  <a class="back" routerLink="/tickets">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+    Mes tickets
+  </a>
+
+  @if (notFound()) {
+    <h1>Ticket introuvable</h1>
+    <p>Le ticket {{ reference() }} n'existe pas, ou vous n'y avez pas accès.</p>
+  } @else if (detail.error()) {
+    <div class="card" role="alert">
+      <p>Le ticket n'a pas pu être chargé.</p>
+      <button matButton="outlined" type="button" (click)="detail.reload()">Réessayer</button>
+    </div>
+  } @else if (detail.hasValue()) {
+    @let ticket = detail.value().ticket;
+    <header class="heading">
+      <p class="reference">{{ ticket.reference }}</p>
+      <h1>{{ ticket.title }}</h1>
+      <div class="badges">
+        <app-status-badge [status]="ticket.status" />
+        <app-priority-badge [priority]="ticket.priority" />
+      </div>
+    </header>
+
+    <div class="columns">
+      <section class="card information" aria-labelledby="description-title">
+        <h2 id="description-title">Description</h2>
+        <p class="description">{{ ticket.description }}</p>
+        <dl>
+          <div>
+            <dt>Type</dt>
+            <dd>{{ typeLabels[ticket.type] }}</dd>
+          </div>
+          <div>
+            <dt>Catégorie</dt>
+            <dd>{{ category(ticket.categoryId) }}</dd>
+          </div>
+          <div>
+            <dt>Groupe assigné</dt>
+            <dd>{{ group(ticket.assignedGroupId) }}</dd>
+          </div>
+          <div>
+            <dt>Demandeur</dt>
+            <dd>{{ person(ticket.requesterId) }}</dd>
+          </div>
+          <div>
+            <dt>Créé par</dt>
+            <dd>{{ person(ticket.createdBy) }}</dd>
+          </div>
+          <div>
+            <dt>Créé le</dt>
+            <dd>{{ ticket.createdAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+          </div>
+          <div>
+            <dt>Personnes touchées</dt>
+            <dd>{{ impactAnswers[ticket.impact] }}</dd>
+          </div>
+          <div>
+            <dt>Peut travailler ?</dt>
+            <dd>{{ urgencyAnswers[ticket.urgency] }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="history-title">
+        <h2 id="history-title">Historique</h2>
+        <ol class="timeline">
+          @for (event of detail.value().history; track $index) {
+            <li>
+              <span class="dot" aria-hidden="true"></span>
+              <div>
+                <p class="event-title">{{ eventTitle(event) }}</p>
+                <p class="event-meta">
+                  {{ person(event.actorId) }} ·
+                  <time [attr.datetime]="event.occurredAt">{{
+                    event.occurredAt | date: 'dd/MM/yyyy HH:mm'
+                  }}</time>
+                </p>
+                <p>{{ eventDetails(event) }}</p>
+              </div>
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+  } @else {
+    <p>Chargement…</p>
+  }
+</div>

@@ -1,0 +1,127 @@
+<div class="page">
+  <div class="heading">
+    <h1>Mes tickets</h1>
+    <a matButton="filled" routerLink="/tickets/new">Créer un ticket</a>
+  </div>
+
+  <div class="filters">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Statut</mat-label>
+      <mat-select [value]="status() ?? ''" (selectionChange)="filterBy($event.value)">
+        <mat-option value="">Tous les statuts</mat-option>
+        @for (option of statuses; track option) {
+          <mat-option [value]="option">{{ statusLabels[option] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Trier par</mat-label>
+      <mat-select [value]="sort()" (selectionChange)="sortBy($event.value)">
+        <mat-option value="desc">Plus récents d'abord</mat-option>
+        <mat-option value="asc">Plus anciens d'abord</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <!-- Announced to screen readers when the list changes after a filter or a page change. -->
+  <div class="results" aria-live="polite">
+    @if (tickets.error()) {
+      <div class="card message" role="alert">
+        <p>Vos tickets n'ont pas pu être chargés.</p>
+        <button matButton="outlined" type="button" (click)="tickets.reload()">Réessayer</button>
+      </div>
+    } @else if (tickets.hasValue()) {
+      @let result = tickets.value();
+      @if (result.content.length === 0) {
+        <div class="card message">
+          @if (status()) {
+            <p>Aucun ticket avec le statut « {{ statusLabels[status()!] }} ».</p>
+          } @else {
+            <p>Vous n'avez encore aucun ticket.</p>
+            <a matButton="outlined" routerLink="/tickets/new">Créer mon premier ticket</a>
+          }
+        </div>
+      } @else if (compact()?.matches) {
+        <ul class="cards">
+          @for (ticket of result.content; track ticket.reference) {
+            <li>
+              <a class="card ticket-card" [routerLink]="['/tickets', ticket.reference]">
+                <span class="meta"
+                  >{{ ticket.reference }} · {{ ticket.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span
+                >
+                <span class="title">{{ ticket.title }}</span>
+                <span class="badges">
+                  <app-priority-badge [priority]="ticket.priority" />
+                  <app-status-badge [status]="ticket.status" />
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="card">
+          <table>
+            <caption>
+              {{
+                result.totalElements
+              }}
+              {{
+                result.totalElements > 1 ? 'tickets' : 'ticket'
+              }}, dont vous êtes demandeur ou créateur
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Référence</th>
+                <th scope="col">Titre</th>
+                <th scope="col">Priorité</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Créé le</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (ticket of result.content; track ticket.reference) {
+                <tr>
+                  <td>
+                    <a class="reference" [routerLink]="['/tickets', ticket.reference]">{{
+                      ticket.reference
+                    }}</a>
+                  </td>
+                  <td>{{ ticket.title }}</td>
+                  <td><app-priority-badge [priority]="ticket.priority" /></td>
+                  <td><app-status-badge [status]="ticket.status" /></td>
+                  <td class="date">{{ ticket.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (range(); as range) {
+        <nav class="pagination" aria-label="Pages de la liste">
+          <span>{{ range.first }} à {{ range.last }} sur {{ range.total }}</span>
+          <button
+            matIconButton
+            type="button"
+            aria-label="Page précédente"
+            [disabled]="!range.hasPrevious"
+            (click)="goTo(page() - 1)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+          </button>
+          <button
+            matIconButton
+            type="button"
+            aria-label="Page suivante"
+            [disabled]="!range.hasNext"
+            (click)="goTo(page() + 1)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
+        </nav>
+      }
+    } @else {
+      <p>Chargement…</p>
+    }
+  </div>
+</div>

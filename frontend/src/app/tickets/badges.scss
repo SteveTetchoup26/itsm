@@ -1,0 +1,61 @@
+// Colours of the approved mockups; every pair has a contrast of at least 4.5:1 (WCAG AA).
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.badge--p1 {
+  background: #f9dedc;
+  color: #8c1d18;
+}
+
+.badge--p2 {
+  background: #ffd8b5;
+  color: #6a2e00;
+}
+
+.badge--p3 {
+  background: #ffe0b2;
+  color: #6a3b00;
+}
+
+.badge--p4,
+.badge--closed {
+  background: #e8eaed;
+  color: #3a3f45;
+}
+
+.badge--new {
+  background: #d6e4f2;
+  color: #0f2e4c;
+}
+
+.badge--assigned {
+  background: #e4dff5;
+  color: #352a63;
+}
+
+.badge--in_progress {
+  background: #e1e8f0;
+  color: #1f3a55;
+}
+
+.badge--on_hold {
+  background: #fff1c2;
+  color: #5c4300;
+}
+
+.badge--resolved {
+  background: #d4edda;
+  color: #14532d;
+}
+
+.badge--cancelled {
+  background: #f3e3e3;
+  color: #6b1f1f;
+}
