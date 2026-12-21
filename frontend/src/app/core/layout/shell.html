@@ -1,0 +1,97 @@
+<!-- A button, not a link: with <base href="/">, href="#content" would leave the current page. -->
+<button type="button" class="skip-link" (click)="content.focus()">Aller au contenu</button>
+
+<header class="header">
+  @if (compact()) {
+    <button
+      matIconButton
+      type="button"
+      aria-label="Menu"
+      aria-controls="main-navigation"
+      [attr.aria-expanded]="navigation.opened"
+      (click)="navigation.toggle()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+    </button>
+  }
+  <a class="brand" routerLink="/">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />
+    </svg>
+    Nordal ITSM
+  </a>
+
+  <div class="account">
+    @if (user.hasValue()) {
+      @let current = user.value();
+      <div class="identity">
+        <span class="name">{{ displayName(current) }}</span>
+        <span class="roles">{{ roleLabels(current) }}</span>
+      </div>
+    }
+    <button matButton="outlined" type="button" class="sign-out" (click)="signOut()">
+      Se déconnecter
+    </button>
+  </div>
+</header>
+
+@if (sessionExpired()) {
+  <div class="banner" role="alert">
+    Votre session a expiré.
+    <button matButton type="button" (click)="signIn()">Se reconnecter</button>
+  </div>
+} @else if (user.error()) {
+  <div class="banner" role="alert">
+    Vos informations n'ont pas pu être chargées.
+    <button matButton type="button" (click)="user.reload()">Réessayer</button>
+  </div>
+}
+
+<mat-sidenav-container class="body">
+  <mat-sidenav
+    #navigation
+    id="main-navigation"
+    class="navigation"
+    [mode]="compact() ? 'over' : 'side'"
+    [opened]="!compact()"
+    [disableClose]="!compact()"
+  >
+    <nav aria-label="Navigation principale">
+      <mat-nav-list (click)="compact() && navigation.close()">
+        <a
+          mat-list-item
+          routerLink="/"
+          routerLinkActive
+          #home="routerLinkActive"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+          [activated]="home.isActive"
+        >
+          <svg matListItemIcon viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />
+          </svg>
+          Accueil
+        </a>
+        <a
+          mat-list-item
+          routerLink="/system"
+          routerLinkActive
+          #system="routerLinkActive"
+          ariaCurrentWhenActive="page"
+          [activated]="system.isActive"
+        >
+          <svg matListItemIcon viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 12h4l3-7 4 14 3-7h4" />
+          </svg>
+          État du système
+        </a>
+      </mat-nav-list>
+    </nav>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <main #content class="content" tabindex="-1">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>
