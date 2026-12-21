@@ -27,6 +27,7 @@ jobs:
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
+      e2e: ${{ steps.filter.outputs.e2e }}
       images: ${{ steps.images.outputs.list }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,6 +45,13 @@ jobs:
               - '.github/workflows/ci.yml'
             frontend:
               - 'frontend/**'
+              - '.github/workflows/ci.yml'
+            # The journeys go through every part of the application.
+            e2e:
+              - 'e2e/**'
+              - 'backend/**'
+              - 'frontend/**'
+              - 'deploy/compose/**'
               - '.github/workflows/ci.yml'
       # JSON list of the components whose image must be rebuilt, e.g. ["backend","frontend"].
       # On main, both images are rebuilt as soon as one changes: one merge = one version
@@ -144,6 +152,87 @@ jobs:
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         with:
           projectBaseDir: frontend
+
+  # End-to-end tests (technical specification §16): the user journeys in a real browser, against
+  # the whole application built from this commit (Caddy, frontend, backend, Oracle, Keycloak).
+  e2e:
+    name: End-to-end tests (Playwright, whole application)
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE: >-
+        docker compose --env-file .env --env-file e2e.env -f docker-compose.yml -f compose.e2e.yml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # Same Dockerfiles as the published images; the layers come from the cache of the images job.
+      - name: Build the backend image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: backend
+          load: true
+          tags: ghcr.io/stevetetchoup26/itsm-backend:e2e
+          cache-from: type=gha,scope=backend
+      - name: Build the frontend image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: frontend
+          load: true
+          tags: ghcr.io/stevetetchoup26/itsm-frontend:e2e
+          cache-from: type=gha,scope=frontend
+      - name: Passwords of this run (random, masked, never stored)
+        working-directory: deploy/compose
+        run: |
+          umask 077
+          : > .env
+          for name in ORACLE_PASSWORD ITSM_OWNER_PASSWORD ITSM_APP_PASSWORD \
+                      KEYCLOAK_ADMIN_PASSWORD ITSM_TEST_USER_PASSWORD; do
+            # A letter, then letters and digits only: safe in Oracle connection strings.
+            value="p$(openssl rand -hex 16)"
+            echo "::add-mask::$value"
+            echo "$name=$value" >> .env
+          done
+          grep '^ITSM_TEST_USER_PASSWORD=' .env >> "$GITHUB_ENV"
+      # Started now and awaited later: Oracle and Keycloak start while the browser is installed.
+      - name: Start the application
+        working-directory: deploy/compose
+        run: $COMPOSE up -d
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - working-directory: e2e
+        run: |
+          npm ci --ignore-scripts
+          npm run format:check
+          npm run typecheck
+          # The browser of this Playwright version, and the system libraries it needs.
+          npx playwright install --with-deps chromium
+      - name: Wait until every service is healthy
+        working-directory: deploy/compose
+        run: $COMPOSE up -d --wait --wait-timeout 420
+      - name: Run the journeys
+        working-directory: e2e
+        run: npx playwright test
+      - name: Logs of the application (on failure)
+        if: failure()
+        working-directory: deploy/compose
+        run: |
+          mkdir -p ../../e2e/test-results
+          $COMPOSE ps --all > ../../e2e/test-results/compose-ps.txt 2>&1 || true
+          $COMPOSE logs --no-color --timestamps > ../../e2e/test-results/compose.log 2>&1 || true
+      - name: Report, traces and logs (on failure)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 7
 
   # Secrets in the code and in the whole Git history (the local pre-commit hook can be bypassed).
   secrets:
@@ -340,7 +429,7 @@ jobs:
   ci:
     name: ci
     if: always()
-    needs: [changes, backend, frontend, secrets, codeql, images, deploy]
+    needs: [changes, backend, frontend, e2e, secrets, codeql, images, deploy]
     runs-on: ubuntu-latest
     steps:
       - name: Check job results

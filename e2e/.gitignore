@@ -1,0 +1,4 @@
+# Produced by Playwright: report, traces and screenshots of the last run.
+playwright-report/
+test-results/
+blob-report/

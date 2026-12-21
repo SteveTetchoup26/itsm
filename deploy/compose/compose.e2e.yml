@@ -1,0 +1,48 @@
+# End-to-end tests (e2e/): the whole application on one machine, as in production, but with the
+# local Oracle and Keycloak. Used by the pipeline; can also run on the developer machine.
+#   docker compose --env-file .env --env-file e2e.env -f docker-compose.yml -f compose.e2e.yml up -d --wait
+# Oracle and Keycloak come from docker-compose.yml (versions written once, ADR-003). Caddy, the
+# backend and the frontend extend compose.prod.yml: the production routing and health checks are
+# tested too. The images are ghcr.io/stevetetchoup26/itsm-*:e2e, built beforehand from this commit.
+# The browser reaches the application on http://localhost:4200 and Keycloak on http://localhost:8081,
+# the addresses already allowed by the realm.
+
+name: itsm-e2e
+
+services:
+  oracle:
+    # A new database for every run, nothing kept: the faststart image already contains it.
+    volumes: !override
+      - ./oracle/initdb:/container-entrypoint-initdb.d:ro
+    # Not published: only the backend talks to it, inside the Compose network.
+    ports: !reset []
+
+  backend:
+    extends:
+      file: compose.prod.yml
+      service: backend
+    restart: !reset
+    environment:
+      # Expected "iss": the realm as the browser sees it. Keys: Keycloak inside the network.
+      ITSM_OIDC_ISSUER: http://localhost:8081/realms/nordal
+      ITSM_OIDC_JWKS: http://keycloak:8080/realms/nordal/protocol/openid-connect/certs
+    depends_on:
+      oracle:
+        condition: service_healthy
+
+  frontend:
+    extends:
+      file: compose.prod.yml
+      service: frontend
+    restart: !reset
+
+  caddy:
+    extends:
+      file: compose.prod.yml
+      service: caddy
+    restart: !reset
+    # HTTP only: no certificate to obtain for localhost.
+    ports: !override
+      - "127.0.0.1:4200:4200"
+    volumes: !override
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro

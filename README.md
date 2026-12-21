@@ -99,5 +99,6 @@ La page d'accueil affiche la version de l'application et l'état de la base.
 |---|---|
 | Tests du backend (unitaires et intégration Oracle) | `cd backend && ./mvnw verify` ([détails](backend/README.md)) |
 | Tests et lint du frontend | `cd frontend && npm run lint && npm run test:ci` ([détails](frontend/README.md)) |
+| Tests de bout en bout (Playwright, application complète) | `cd e2e && npm test` ([détails](e2e/README.md)) |
 | Base locale | [deploy/compose](deploy/compose/README.md) |
 | Production (VM, base, réseau privé) | [deploy/compose](deploy/compose/README.md), [deploy/adb](deploy/adb/README.md), [deploy/tailscale](deploy/tailscale/README.md), [VM](docs/runbooks/vm-oracle-cloud.md) |
