@@ -246,3 +246,15 @@ développeur.
   contenu est identique (vérifié dans Chrome : coupure, nouvel envoi, même clé, un seul ticket).
   Priorité estimée : troisième copie de la matrice §8.3, testée sur ses 9 cas. Détail : « Vous »
   ou « Une autre personne » faute de noms dans l'API (annuaire en I2). Locale `fr`.
+- **I1-12, tests de bout en bout** (issue #89, critère 3) : projet `e2e/` (Playwright 1.66,
+  `@axe-core/playwright`, TypeScript 6 comme le frontend). Un seul parcours, celui de la
+  démonstration de I1 : Sophie se connecte, crée l'incident du scénario de US-01 (« Poste de
+  travail », moi seul, bloqué : P3, `NEW`), le retrouve dans ses tickets, se déconnecte ; axe-core
+  sur chaque écran. Éléments trouvés par rôle et nom, données créées par le test (titre unique).
+  Pile `compose.e2e.yml` : Oracle et Keycloak de `docker-compose.yml`, Caddy, backend et frontend
+  par `extends` de `compose.prod.yml` (routage et contrôles de santé de production testés), base
+  sans volume. Job `e2e` du pipeline : images construites depuis le cache du job `images`,
+  mots de passe tirés au hasard et masqués, pile démarrée pendant l'installation du navigateur,
+  rapport, traces et journaux joints en cas d'échec. Vérifié sur le poste : pile `healthy` en
+  38 s, parcours en 5 s ; le test échoue si l'historique du détail change. Restent : ADR-011,
+  Keycloak en ligne et `v0.1.0`, qui dépendent de la VM.

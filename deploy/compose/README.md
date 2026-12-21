@@ -144,6 +144,26 @@ Version des règles de la base et du logiciel :
 docker compose exec oracle bash -c 'ls $ORACLE_HOME/oracore/zoneinfo/'   # fichiers livrés
 ```
 
+## Tests de bout en bout : toute l'application sur le poste
+
+[`compose.e2e.yml`](compose.e2e.yml) assemble l'application complète pour les tests Playwright
+([e2e](../../e2e/README.md)), dans le projet Compose `itsm-e2e`, distinct de l'environnement de
+développement :
+
+- **Oracle et Keycloak** viennent de `docker-compose.yml` (versions écrites une seule fois).
+  Oracle n'a ni volume ni port publié : chaque lancement repart d'une base neuve.
+- **Caddy, le backend et le frontend** étendent `compose.prod.yml` (`extends`) : le routage de
+  production (`/api/*` vers le backend, le reste vers Angular) et les contrôles de santé sont
+  testés eux aussi. Caddy sert en HTTP sur http://localhost:4200, l'adresse déjà autorisée
+  par le realm.
+- **Réglages** : [`e2e.env`](e2e.env), versionné car sans secret (étiquette `e2e` des images,
+  adresse, URL de la base). Les mots de passe viennent de `.env` ; le pipeline les tire au
+  hasard à chaque lancement.
+
+Commandes : voir [e2e/README.md](../../e2e/README.md). Vérifié le 2026-12-22 : pile complète
+`healthy` en 38 secondes, parcours en 5 secondes, `/actuator/health` non joignable par Caddy
+(c'est l'`index.html` d'Angular qui répond).
+
 ## Production : Caddy, frontend et backend
 
 [`compose.prod.yml`](compose.prod.yml) décrit la pile de la VM ; la base est l'Autonomous
