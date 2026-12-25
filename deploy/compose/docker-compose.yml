@@ -29,7 +29,7 @@ services:
       start_period: 30s
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.3
+    image: quay.io/keycloak/keycloak:26.8.4-2
     # Development mode: HTTP, embedded database. No volume on purpose: the realm file is the single
     # source of truth, imported again each time the container is created (ADR-007).
     command: ["start-dev", "--import-realm"]
