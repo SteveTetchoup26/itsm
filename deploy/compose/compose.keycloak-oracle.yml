@@ -1,0 +1,26 @@
+# Keycloak in production mode on the local Oracle (ADR-011), in place of development mode: the
+# check required before the first deployment. Same addresses as in development (localhost:8081),
+# so the backend, the frontend and the end-to-end tests work unchanged.
+#   docker compose -f docker-compose.yml -f compose.keycloak-oracle.yml up -d --build --wait keycloak
+# Back to development mode: docker compose up -d keycloak (the data stays in the KEYCLOAK schema).
+
+services:
+  keycloak:
+    image: itsm-keycloak:local
+    build: ../keycloak
+    # The realm is imported only if it does not exist yet: its data now lives in Oracle.
+    command: !override ["start", "--optimized", "--import-realm"]
+    environment:
+      KC_DB_URL: jdbc:oracle:thin:@//oracle:1521/FREEPDB1
+      KC_DB_USERNAME: KEYCLOAK
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?KEYCLOAK_DB_PASSWORD must be set in .env}
+      # 10 of the 30 sessions of the Autonomous Database (ADR-011).
+      KC_DB_POOL_MAX_SIZE: "10"
+      # Production mode: HTTPS is done by Caddy in production; plain HTTP is enough on localhost.
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME: http://localhost:8081
+    depends_on:
+      oracle:
+        condition: service_healthy
+    # Budget of the technical specification (§5.4) for Keycloak in production mode.
+    mem_limit: 1g

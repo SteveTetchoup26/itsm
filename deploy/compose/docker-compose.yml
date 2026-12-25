@@ -11,6 +11,8 @@ services:
       # Read by oracle/initdb scripts, on the first database startup only.
       ITSM_OWNER_PASSWORD: ${ITSM_OWNER_PASSWORD:?ITSM_OWNER_PASSWORD must be set in .env}
       ITSM_APP_PASSWORD: ${ITSM_APP_PASSWORD:?ITSM_APP_PASSWORD must be set in .env}
+      # Optional: account of Keycloak in production mode, tested locally (ADR-011).
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-}
     ports:
       # Loopback only: the database must not be reachable from the network.
       - "127.0.0.1:${ORACLE_PORT:-1521}:1521"
