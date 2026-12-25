@@ -5,7 +5,7 @@
 # image in development mode (ADR-007).
 
 # ---- Build stage: adds the driver and optimises the server for Oracle (kc.sh build).
-FROM quay.io/keycloak/keycloak:26.8.3 AS build
+FROM quay.io/keycloak/keycloak:26.8.4-2 AS build
 # Version recommended by the Keycloak documentation; Dependabot does not follow it: review it at
 # each Keycloak upgrade. The SHA-256 is checked at every build (the SHA-1 published by Maven
 # Central was compared on 2026-12-25). Readable by the keycloak user (a download is 600 by default).
@@ -23,7 +23,7 @@ ENV KC_DB=oracle \
 RUN /opt/keycloak/bin/kc.sh build
 
 # ---- Runtime stage: the same base, with the optimised server only.
-FROM quay.io/keycloak/keycloak:26.8.3
+FROM quay.io/keycloak/keycloak:26.8.4-2
 COPY --from=build /opt/keycloak/ /opt/keycloak/
 ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]
 CMD ["start", "--optimized"]
