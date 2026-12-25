@@ -258,3 +258,11 @@ développeur.
   rapport, traces et journaux joints en cas d'échec. Vérifié sur le poste : pile `healthy` en
   38 s, parcours en 5 s ; le test échoue si l'historique du détail change. Restent : ADR-011,
   Keycloak en ligne et `v0.1.0`, qui dépendent de la VM.
+- **I1-12, Keycloak de production** (issue #89, critère 2 préparé sans la VM) : ADR-011 accepté
+  (PR #151). Image `itsm-keycloak` (`deploy/keycloak/`) : pilote `ojdbc17` et `orai18n`
+  23.26.3.0.0 depuis Maven Central, empreinte SHA-256 vérifiée à la construction, `kc.sh build`.
+  Compte `KEYCLOAK` (`02-create-keycloak-account.sh`, facultatif ; `deploy/adb/
+  create-keycloak-account.sql`) : `CREATE SESSION` et `CREATE TABLE` suffisent (101 tables, 289
+  index, 39 LOB créés par Keycloak). Vérifié en mode production contre l'Oracle local
+  (`compose.keycloak-oracle.yml`) : schéma créé en 73 s, parcours Playwright de Sophie vert,
+  4 sessions pour Keycloak.

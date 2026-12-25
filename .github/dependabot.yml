@@ -87,7 +87,7 @@ updates:
 
   # Base images of the backend and frontend Dockerfiles.
   - package-ecosystem: docker
-    directories: ["/backend", "/frontend"]
+    directories: ["/backend", "/frontend", "/deploy/keycloak"]
     schedule:
       interval: weekly
     commit-message:
